@@ -42,6 +42,15 @@ test('API: rollar, guruhlar, darslar', { skip: !URL && 'TEST_DATABASE_URL yo\'q'
   assert.strictEqual((await call('PUT', `/groups/${gid}/members/${teacher.id}/role`, 30, { role: 'teacher' })).status, 403);
   assert.strictEqual((await call('PUT', `/groups/${gid}/members/${teacher.id}/role`, null, { role: 'teacher' })).status, 200);
 
+
+  // Admin guruhlar katalogi: faqat admin kiradi va holat filtri ishlaydi
+  const adminGroups = await call('GET', '/admin/groups?status=active', null);
+  assert.strictEqual(adminGroups.status, 200);
+  const adminGroupRows = await adminGroups.json();
+  assert.ok(adminGroupRows.some(g => g.id === gid && g.students === 1 && g.teachers === 1));
+  assert.strictEqual((await call('GET', '/admin/groups?status=active', 20)).status, 403);
+  assert.strictEqual((await call('GET', '/admin/groups?status=invalid', null)).status, 200);
+
   // Dars: talaba qo'sha olmaydi, ustoz qo'shadi
   const lesson = { title: '1-dars', startsAt: '2030-01-10T10:00:00Z' };
   assert.strictEqual((await call('POST', `/groups/${gid}/lessons`, 30, lesson)).status, 403);
