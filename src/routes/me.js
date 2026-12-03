@@ -27,7 +27,7 @@ router.post('/me/admin', asyncHandler(async (req, res) => {
 
 // Eski mijoz versiyalari uchun adminlikdan chiqish yo'li saqlanadi.
 router.delete('/me/admin', requireAdmin, asyncHandler(async (req, res) => {
-  await users.setAdmin(req.user.id, false);
+  await users.setAdmin(req.user.id, false, true);
   res.json({ ok: true });
 }));
 
