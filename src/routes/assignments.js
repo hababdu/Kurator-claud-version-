@@ -19,6 +19,13 @@ router.delete('/assignments/:id',asyncHandler(async(req,res)=>{
  await tasks.remove(req.user,parseId(req.params.id));
  res.json({ok:true});
 }));
+router.get('/assignments/:id/my-submission',asyncHandler(async(req,res)=>{
+ res.json(await tasks.mySubmission(req.user,parseId(req.params.id)));
+}));
+router.post('/assignments/:id/submissions',asyncHandler(async(req,res)=>{
+ await tasks.submit(req.user,parseId(req.params.id),req.body);
+ res.json({ok:true});
+}));
 router.get('/assignments/:id/submissions',asyncHandler(async(req,res)=>{
  res.json(await tasks.submissions(req.user,parseId(req.params.id)));
 }));
