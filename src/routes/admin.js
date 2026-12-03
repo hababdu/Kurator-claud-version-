@@ -7,6 +7,16 @@ const settings = require('../services/settings');
 
 router.use('/admin', requireAdmin);
 
+router.get('/admin/groups', asyncHandler(async (req, res) => {
+  const status = ['pending','active','archived'].includes(req.query.status) ? req.query.status : 'pending';
+  const { rows } = await require('../db/pool').query(
+    `SELECT g.id,g.title,g.status,
+      (SELECT count(*)::int FROM group_members m WHERE m.group_id=g.id AND m.status='active' AND m.role='student') AS students,
+      (SELECT count(*)::int FROM group_members m WHERE m.group_id=g.id AND m.status='active' AND m.role='teacher') AS teachers
+     FROM groups g WHERE g.status=$1 ORDER BY g.title`, [status]);
+  res.json(rows);
+}));
+
 router.get('/admin/overview', asyncHandler(async (req, res) => {
   const [overview, pay, risk] = await Promise.all([stats.overview(), payments.summary(), stats.atRisk()]);
   res.json({ ...overview, payments: pay, atRiskCount: risk.length, atRisk: risk.slice(0, 5) });
