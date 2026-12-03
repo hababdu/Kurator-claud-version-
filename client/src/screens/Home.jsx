@@ -7,6 +7,7 @@ import Payments from './admin/Payments.jsx';
 import Stats from './admin/Stats.jsx';
 import Settings from './admin/Settings.jsx';
 import ChallengeList from './admin/ChallengeList.jsx';
+import TeacherDashboard from './teacher/TeacherDashboard.jsx';
 
 const TABS = [['home', 'Asosiy'], ['payments', "To'lovlar"], ['stats', 'Statistika'], ['challenges', 'Chellenj'], ['settings', 'Sozlamalar']];
 let lastTab = 'home'; // ekran almashganda tanlangan tab yo'qolmasin
@@ -147,6 +148,7 @@ export default function Home() {
       </Section>
 
       {user.isAdmin && ov && <Dashboard ov={ov} setTab={setTab} />}
+      {!user.isAdmin && roles.includes('teacher') && <TeacherDashboard />}
 
       {pending.length > 0 && (
         <Section header="Yangi guruhlar" footer="Bot guruhga qo'shildi. Nomini tekshirib, faollashtiring va ustozni tayinlang.">
