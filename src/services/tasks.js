@@ -66,7 +66,7 @@ async function remove(user,id){
 }
 async function mySubmission(user,id){
  const a=(await query("SELECT id,group_id FROM assignments WHERE id=$1",[id])).rows[0];
- if(!a)throw notFound('Faol vazifa topilmadi');
+ if(!a)throw notFound('Vazifa topilmadi');
  await groups.requireRole(user,a.group_id,['student']);
  const r=await query(
   `SELECT id,answer,submitted_at,grade,feedback,graded_at FROM assignment_submissions
