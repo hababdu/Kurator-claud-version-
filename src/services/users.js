@@ -63,7 +63,7 @@ async function restoreOwnAdmin(userId) {
   });
 }
 
-async function setAdmin(userId, enabled) {
+async function setAdmin(userId, enabled, preserveSelfRestore = false) {
   return withTransaction(async c => {
     await c.query('SELECT pg_advisory_xact_lock(8675309)');
     const target = await c.query('SELECT id, tg_id, is_admin FROM users WHERE id=$1 FOR UPDATE', [userId]);
@@ -77,8 +77,8 @@ async function setAdmin(userId, enabled) {
       }
     }
     await c.query(
-      'UPDATE users SET is_admin=$2, can_restore_admin=CASE WHEN $2 THEN true ELSE can_restore_admin END WHERE id=$1',
-      [userId, enabled]);
+      'UPDATE users SET is_admin=$2, can_restore_admin=CASE WHEN $2 THEN true WHEN $3 THEN can_restore_admin ELSE false END WHERE id=$1',
+      [userId, enabled, preserveSelfRestore]);
     return true;
   });
 }
