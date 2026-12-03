@@ -6,7 +6,7 @@ import {formatDateTime} from '../../format.js';
 export default function StudentAssignments({groupId}){
  const nav=useNav();const [items,setItems]=useState(null);const [error,setError]=useState('');
  const load=useCallback(()=>api('GET',`/api/groups/${groupId}/assignments`).then(async rows=>{
-  const withMine=await Promise.all(rows.map(async a=>({...a,mine:await api('GET',`/api/assignments/${a.id}/my-submission`)})));
+  const withMine=await Promise.all(rows.filter(a=>a.status==='active').map(async a=>({...a,mine:await api('GET',`/api/assignments/${a.id}/my-submission`)})));
   setItems(withMine);
  }).catch(e=>setError(e.message)),[groupId]);
  useEffect(()=>{load()},[load]);
