@@ -6,6 +6,7 @@ router.use(auth);
 router.use(require('./me'));
 router.use(require('./groups'));
 router.use(require('./lessons'));
+router.use(require('./assignments'));
 router.use(require('./admin'));
 router.use(require('./challenges'));
 
