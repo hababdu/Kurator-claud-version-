@@ -54,19 +54,15 @@ export default function Home() {
       const index = Number(answer) - 1;
       return Number.isInteger(index) && index >= 0 && index < available.length ? String(available[index].id) : null;
     }
-    let page = 0;
-    const pageSize = 2;
-    while (true) {
-      const start = page * pageSize;
-      const slice = available.slice(start, start + pageSize);
-      const options = slice.map(g => ({ id: String(g.id), text: g.title }));
-      if (start + pageSize < available.length) options.push({ id: '__next', text: 'Keyingi guruhlar' });
-      if (page > 0) options.push({ id: '__prev', text: 'Oldingi guruhlar' });
-      const picked = await choose('Guruhni tanlang', `Guruhlar ${start + 1}–${Math.min(start + pageSize, available.length)} / ${available.length}`, options);
-      if (picked === '__next') page += 1;
-      else if (picked === '__prev') page -= 1;
-      else return picked;
+    for (const group of available) {
+      const picked = await choose('Guruhni tanlang', group.title, [
+        { id: String(group.id), text: 'Shu guruhni tanlash' },
+        { id: '__next', text: 'Keyingi guruh' }
+      ]);
+      if (picked && picked !== '__next') return picked;
+      if (!picked) return null;
     }
+    return null;
   }
 
   async function switchRoleMode() {
