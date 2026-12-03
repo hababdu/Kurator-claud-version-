@@ -5,6 +5,7 @@ import { alertMessage, choose, haptic } from '../tg.js';
 import { Avatar, Cell, Empty, Field, MainAction, RoleBadge, Section, Segmented, Spinner } from '../components/ui.jsx';
 import { LESSON_STATUS, ROLE_LABEL, formatDateTime, fullName, money } from '../format.js';
 import TeacherAssignments from './teacher/TeacherAssignments.jsx';
+import StudentAssignments from './student/StudentAssignments.jsx';
 
 export default function GroupScreen({ id }) {
   const nav = useNav();
@@ -116,7 +117,7 @@ export default function GroupScreen({ id }) {
             </>
           )}
 
-          {tab === 'assignments' && <TeacherAssignments groupId={id} canManage={canManage} />}
+          {tab === 'assignments' && (canManage ? <TeacherAssignments groupId={id} canManage={canManage} /> : <StudentAssignments groupId={id} />)}
 
           {tab === 'members' && (
             <>
