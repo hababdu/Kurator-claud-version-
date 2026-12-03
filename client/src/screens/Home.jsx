@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { useNav } from '../nav.js';
 import { Avatar, Cell, Empty, RoleBadge, Section, Spinner } from '../components/ui.jsx';
 import { fullName, formatDateTime } from '../format.js';
-import { alertMessage, confirmAction, choose, haptic } from '../tg.js';
+import { alertMessage, confirmAction, choose, haptic, inTelegram } from '../tg.js';
 
 const ORDER = ['admin', 'teacher', 'student'];
 
@@ -47,14 +47,35 @@ export default function Home() {
   const active = groups.filter(g => g.status === 'active');
   const open = g => nav.push('group', { id: g.id });
 
+  async function chooseGroup(available) {
+    if (!inTelegram) {
+      const menu = available.map((g, i) => `${i + 1}. ${g.title}`).join('\\n');
+      const answer = window.prompt(`Guruh raqamini tanlang:\\n${menu}`);
+      const index = Number(answer) - 1;
+      return Number.isInteger(index) && index >= 0 && index < available.length ? String(available[index].id) : null;
+    }
+    let page = 0;
+    const pageSize = 2;
+    while (true) {
+      const start = page * pageSize;
+      const slice = available.slice(start, start + pageSize);
+      const options = slice.map(g => ({ id: String(g.id), text: g.title }));
+      if (start + pageSize < available.length) options.push({ id: '__next', text: 'Keyingi guruhlar' });
+      if (page > 0) options.push({ id: '__prev', text: 'Oldingi guruhlar' });
+      const picked = await choose('Guruhni tanlang', `Guruhlar ${start + 1}–${Math.min(start + pageSize, available.length)} / ${available.length}`, options);
+      if (picked === '__next') page += 1;
+      else if (picked === '__prev') page -= 1;
+      else return picked;
+    }
+  }
+
   async function switchRoleMode() {
     const available = groups.filter(g => g.status === 'active' && g.is_member);
     if (!available.length) {
       alertMessage("Ustoz yoki talaba rejimiga o'tish uchun avval faol guruh a'zosi bo'lishingiz kerak.");
       return;
     }
-    const groupChoices = available.map(g => ({ id: String(g.id), text: g.title }));
-    const groupId = await choose("Guruhni tanlang", "Qaysi guruhda ustoz yoki talaba bo'lib ishlaysiz?", groupChoices);
+    const groupId = await chooseGroup(available);
     if (!groupId) return;
     const group = available.find(g => String(g.id) === groupId);
     const roleChoices = [
