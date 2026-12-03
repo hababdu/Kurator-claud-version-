@@ -19,11 +19,11 @@ async function upsertFromTelegram(tgUser) {
 
 async function setAdmin(userId, enabled) {
   return withTransaction(async c => {
+    // Admin rollarini parallel o'zgartirishda oxirgi admin himoyasini atomar saqlaydi.
+    await c.query('SELECT pg_advisory_xact_lock(8675309)');
     const target = await c.query('SELECT id, tg_id, is_admin FROM users WHERE id=$1 FOR UPDATE', [userId]);
     if (!target.rowCount) return false;
     if (!enabled && target.rows[0].is_admin) {
-      // Bir vaqtda bir nechta admin o'zini pasaytirib yubormasligi uchun admin qatorlarini qulflaymiz.
-      await c.query('SELECT id FROM users WHERE is_admin=true FOR UPDATE');
       const count = await c.query('SELECT count(*)::int AS total FROM users WHERE is_admin=true');
       if (count.rows[0].total <= 1) {
         const err = new Error('Kamida bitta admin qolishi kerak');
