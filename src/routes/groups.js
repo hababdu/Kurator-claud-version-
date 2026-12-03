@@ -5,6 +5,11 @@ const groups = require('../services/groups');
 const users = require('../services/users');
 const lessons = require('../services/lessons');
 const stats = require('../services/stats');
+const teacher = require('../services/teacher');
+
+router.get('/teacher/overview', asyncHandler(async (req, res) => {
+  res.json(await teacher.teacherOverview(req.user.id));
+}));
 
 router.get('/groups/:id', asyncHandler(async (req, res) => {
   res.json(await groups.getDetail(req.user, parseId(req.params.id)));
