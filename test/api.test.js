@@ -74,8 +74,8 @@ test('API: rollar, guruhlar, darslar', { skip: !URL && 'TEST_DATABASE_URL yo\'q'
   assert.strictEqual((await call('GET', `/assignments/${task.id}/my-submission`, 30)).status, 200);
   const submissions = await (await call('GET', `/assignments/${task.id}/submissions`, 20)).json();
   assert.strictEqual(submissions.length, 1);
-  assert.strictEqual((await call('PUT', `/assignments/${task.id}/submissions/\${30}/grade`, 20, { grade: 95, feedback: 'Yaxshi' })).status, 200);
-  assert.strictEqual((await call('PUT', `/assignments/${task.id}/submissions/\${30}/grade`, 30, { grade: 100 })).status, 403);
+  assert.strictEqual((await call('PUT', `/assignments/${task.id}/submissions/${student.id}/grade`, 20, { grade: 95, feedback: 'Yaxshi' })).status, 200);
+  assert.strictEqual((await call('PUT', `/assignments/${task.id}/submissions/${student.id}/grade`, 30, { grade: 100 })).status, 403);
   assert.strictEqual((await call('GET', `/groups/${gid}/assignments`, 99)).status, 404);
 
   // Chiqib ketgan a'zo guruhni ko'rmaydi
