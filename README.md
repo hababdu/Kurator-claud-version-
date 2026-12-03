@@ -27,7 +27,7 @@ src/
   routes/                API yo'llari (ingichka)
   services/              biznes mantiq: users, groups, lessons
   middleware/            auth (Telegram initData), xatolar
-  db/migrations/         001_init.sql ... (server ishga tushganda o'zi bajaradi)
+  db/migrations/         001_rollar_guruhlar_darslar.sql ... (server ishga tushganda o'zi bajaradi)
   lib/                   telegram.js (imzo), errors.js, format.js, notify.js
 client/src/              React (Vite): screens/, components/, tg.js, styles.css
 test/                    node:test
