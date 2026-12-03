@@ -32,9 +32,12 @@ const COUNTS = `
 async function listForUser(user) {
   if (user.is_admin) {
     const { rows } = await query(
-      `SELECT g.id, g.title, g.status, 'admin' AS my_role, ${COUNTS}
-       FROM groups g WHERE g.status <> 'archived'
-       ORDER BY (g.status='pending') DESC, g.title`);
+      `SELECT g.id, g.title, g.status, 'admin' AS my_role,
+         (m.user_id IS NOT NULL) AS is_member, m.role AS member_role, ${COUNTS}
+       FROM groups g
+       LEFT JOIN group_members m ON m.group_id=g.id AND m.user_id=$1 AND m.status='active'
+       WHERE g.status <> 'archived'
+       ORDER BY (g.status='pending') DESC, g.title`, [user.id]);
     return rows;
   }
   const { rows } = await query(
