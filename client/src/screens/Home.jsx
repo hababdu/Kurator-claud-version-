@@ -49,8 +49,8 @@ export default function Home() {
 
   async function chooseGroup(available) {
     if (!inTelegram) {
-      const menu = available.map((g, i) => `${i + 1}. ${g.title}`).join('\\n');
-      const answer = window.prompt(`Guruh raqamini tanlang:\\n${menu}`);
+      const menu = available.map((g, i) => `${i + 1}. ${g.title}`).join('\n');
+      const answer = window.prompt(`Guruh raqamini tanlang:\n${menu}`);
       const index = Number(answer) - 1;
       return Number.isInteger(index) && index >= 0 && index < available.length ? String(available[index].id) : null;
     }
