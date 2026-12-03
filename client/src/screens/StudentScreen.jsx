@@ -8,11 +8,11 @@ import { ATT_STATUS, CHARGE_STATUS, LEVEL, formatDateTime, formatDay, fullName, 
 const EVENT = { joined: "Guruhga kirdi", left: 'Guruhdan chiqdi', rejoined: 'Qaytib kirdi' };
 const tone = n => (n === null ? null : n < 60 ? 'bad' : n < 80 ? 'warn' : 'ok');
 
-export default function StudentScreen({ groupId, userId }) {
+export default function StudentScreen({ groupId, userId, teacherView = false }) {
   const nav = useNav();
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
-  const load = useCallback(() => api('GET', `/api/admin/groups/${groupId}/students/${userId}`).then(setD).catch(e => setError(e.message)), [groupId, userId]);
+  const load = useCallback(() => api('GET', teacherView ? `/api/teacher/groups/${groupId}/students/${userId}` : `/api/admin/groups/${groupId}/students/${userId}`).then(setD).catch(e => setError(e.message)), [groupId, userId, teacherView]);
   useEffect(() => { load(); }, [load]);
 
   if (error) return <div className="page"><Empty title="Ochib bo'lmadi">{error}</Empty></div>;
@@ -59,15 +59,14 @@ export default function StudentScreen({ groupId, userId }) {
           <Tile value={x.attendancePct === null ? '—' : x.attendancePct + '%'} label={`Davomat · ${x.attended}/${x.lessons} dars`} tone={tone(x.attendancePct)} />
           <Tile value={LEVEL[x.activityLevel]} label={`Faollik · ${x.messages30 + x.reactions30} (30 kun)`} tone={x.activityLevel === 'none' ? 'bad' : x.activityLevel === 'low' ? 'warn' : null} />
           <Tile value={x.points} label="Ball" />
-          <Tile value={x.overdueCount ? money(x.overdueSum) : '0'} label={x.overdueCount ? "Qarz (so'm)" : "Qarz yo'q"} tone={x.overdueCount ? 'bad' : 'ok'} />
         </Tiles>
       )}
       {x && x.idleDays !== null && <p className="muted-text pad">Oxirgi faollik: {x.idleDays === 0 ? 'bugun' : `${x.idleDays} kun oldin`}</p>}
 
-      <Section header="To'lov rejasi">
+      {!teacherView && <Section header="To'lov rejasi">
         <Cell title={planSummary(plan)} chevron onClick={editPlan} />
-      </Section>
-      {charges.length > 0 && (
+      </Section>}
+      {!teacherView && charges.length > 0 && (
         <Section header="To'lovlar" footer="Bosib to'landi deb belgilang">
           {charges.map(c => (
             <Cell key={c.id} title={`${c.title} · ${money(c.amount)}`} subtitle={`Muddat: ${formatDay(c.due_date)}`}
@@ -92,9 +91,9 @@ export default function StudentScreen({ groupId, userId }) {
         </Section>
       )}
 
-      <Section>
+      {!teacherView && <Section>
         <Cell title={m.role === 'teacher' ? 'Talaba qilish' : 'Ustoz qilish'} onClick={changeRole} />
-      </Section>
+      </Section>}
     </div>
   );
 }
