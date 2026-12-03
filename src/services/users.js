@@ -26,17 +26,15 @@ async function switchAdminMode(userId, groupId, role) {
   }
   return withTransaction(async c => {
     await c.query('SELECT pg_advisory_xact_lock(8675309)');
-    const member = await c.query(
-      `SELECT id FROM group_members
-       WHERE user_id=$1 AND group_id=$2 AND status='active' FOR UPDATE`,
-      [userId, groupId]);
-    if (!member.rowCount) {
-      const err = new Error('Siz tanlangan guruhning faol a’zosi emassiz');
-      err.status = 403;
-      throw err;
-    }
+    // Admin guruhga hali a'zo bo'lmagan bo'lsa ham, tanlangan guruhga a'zo bo'lib rol rejimiga o'tadi.
     await c.query(
-      `UPDATE group_members SET role=$3 WHERE user_id=$1 AND group_id=$2 AND status='active'`,
+      `INSERT INTO group_members(group_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+      [groupId, userId]);
+    await c.query(
+      `UPDATE group_members
+       SET role=$3, status='active', left_at=NULL,
+           joined_at=CASE WHEN status='left' THEN now() ELSE joined_at END
+       WHERE user_id=$1 AND group_id=$2`,
       [userId, groupId, role]);
     await c.query(
       `UPDATE users SET is_admin=false, can_restore_admin=true WHERE id=$1`,
