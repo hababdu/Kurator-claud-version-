@@ -6,6 +6,8 @@ const botToken = env.BOT_TOKEN;
 const config = {
   port: Number(env.PORT) || 3000,
   databaseUrl: env.DATABASE_URL,
+  // Dastur bazada o'z sxemasida ishlaydi: boshqa loyiha jadvallari (users, lessons ...) bilan to'qnashmaydi
+  dbSchema: env.DB_SCHEMA || 'kurator',
   botToken,
   adminIds: new Set((env.ADMIN_IDS || '').split(',').map(s => s.trim()).filter(Boolean)),
   publicUrl: (env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || '').replace(/\/$/, ''),
@@ -15,6 +17,8 @@ const config = {
   dev: env.DEV === '1',
   initDataMaxAgeSec: 24 * 3600
 };
+
+if (!/^[a-z_][a-z0-9_]*$/.test(config.dbSchema)) throw new Error("DB_SCHEMA noto'g'ri (faqat a-z, 0-9, _)");
 
 if (config.dev && env.NODE_ENV === 'production') {
   throw new Error("DEV=1 productionda ishlatilmaydi: Telegram tekshiruvini o'chirib qo'yadi");

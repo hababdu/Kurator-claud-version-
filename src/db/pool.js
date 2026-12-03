@@ -8,6 +8,8 @@ const pool = new Pool({
   ssl: isLocal ? false : { rejectUnauthorized: false },
   max: 10
 });
+// Har bir ulanishda dastur sxemasiga o'tamiz (sxema yo'q bo'lsa ham SET xato bermaydi; migrate uni yaratadi)
+pool.on('connect', client => client.query(`SET search_path TO ${config.dbSchema}`));
 pool.on('error', err => console.error('Baza ulanishida kutilmagan xato:', err.message));
 
 const query = (text, params) => pool.query(text, params);

@@ -13,7 +13,7 @@ test('API: rollar, guruhlar, darslar', { skip: !URL && 'TEST_DATABASE_URL yo\'q'
   const groups = require('../src/services/groups');
   const users = require('../src/services/users');
 
-  await query('DROP SCHEMA public CASCADE; CREATE SCHEMA public');
+  await query(`DROP SCHEMA IF EXISTS ${require('../src/config').dbSchema} CASCADE`);
   await migrate();
   const server = createApp().listen(0);
   const base = `http://localhost:${server.address().port}/api`;
