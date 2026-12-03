@@ -19,12 +19,17 @@ export default function Dashboard({ ov, setTab }) {
     <>
       <Tiles>
         <Tile value={ov.students} label="Talabalar" />
-        <Tile value={ov.groupsActive} label="Faol guruhlar" />
+        <Tile value={ov.groupsActive} label="Faol guruhlar" onClick={() => setTab('groups')} />
+        <Tile value={ov.groupsPending} label="Tasdiq kutayotgan" tone={ov.groupsPending ? 'warn' : null} onClick={() => setTab('groups')} />
         <Tile value={ov.lessonsToday} label="Bugungi darslar" />
         <Tile value={ov.challengesActive} label="Faol chellenjlar" onClick={() => setTab('challenges')} />
         <Tile value={p.overdueCount} label={p.overdueCount ? `Kechikkan · ${money(p.overdueSum)} so'm` : "Kechikkan to'lov"} tone={p.overdueCount ? 'bad' : 'ok'} onClick={() => setTab('payments')} />
         <Tile value={p.soonCount} label="7 kunda to'lanadi" tone={p.soonCount ? 'warn' : null} onClick={() => setTab('payments')} />
       </Tiles>
+      <Section header="To‘lovlar nazorati">
+        <Cell title={`${money(p.soonSum)} so'm`} subtitle="Keyingi 7 kun ichida kutilayotgan to‘lovlar" onClick={() => setTab('payments')} />
+        <Cell title={`${money(p.overdueSum)} so'm`} subtitle={`${p.overdueCount} ta kechikkan to‘lov`} onClick={() => setTab('payments')} />
+      </Section>
       <Section header="Shu oy tushum">
         <Cell title={`${money(p.paidMonthSum)} so'm`} subtitle={p.noPlanCount ? `${p.noPlanCount} talabaga to'lov rejasi qo'yilmagan` : "Hammada to'lov rejasi bor"} />
       </Section>
