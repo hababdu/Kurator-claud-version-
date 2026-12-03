@@ -45,11 +45,18 @@ export default function GroupScreen({ id }) {
   async function memberMenu(m) {
     if (!isAdmin) return;
     const next = m.role === 'teacher' ? 'student' : 'teacher';
-    const pick = await choose(fullName(m), `Hozirgi rol: ${ROLE_LABEL[m.role]}`,
-      [{ id: next, text: next === 'teacher' ? 'Ustoz qilish' : 'Talaba qilish' }]);
+    const options = [
+      { id: next, text: next === 'teacher' ? 'Ustoz qilish' : 'Talaba qilish' },
+      { id: m.is_admin ? 'remove_admin' : 'make_admin', text: m.is_admin ? 'Adminlikni olib tashlash' : 'Admin qilish' }
+    ];
+    const pick = await choose(fullName(m), `Hozirgi rol: ${m.is_admin ? 'Admin' : ROLE_LABEL[m.role]}`, options);
     if (!pick) return;
     try {
-      await api('PUT', `/api/groups/${id}/members/${m.user_id}/role`, { role: pick });
+      if (pick === 'make_admin' || pick === 'remove_admin') {
+        await api('PUT', `/api/users/${m.user_id}/admin`, { isAdmin: pick === 'make_admin' });
+      } else {
+        await api('PUT', `/api/groups/${id}/members/${m.user_id}/role`, { role: pick });
+      }
       haptic.ok();
       await load();
     } catch (e) { alertMessage(e.message); }
@@ -72,7 +79,7 @@ export default function GroupScreen({ id }) {
     <Cell key={m.user_id} title={fullName(m)}
       subtitle={[m.username ? '@' + m.username : null, m.user_id === group.my_user_id ? 'Siz' : null].filter(Boolean).join(' · ') || null}
       left={<Avatar name={fullName(m)} id={m.user_id} small />}
-      right={<RoleBadge role={m.role} />}
+      right={<RoleBadge role={m.is_admin ? 'admin' : m.role} />}
       chevron={isAdmin} onClick={isAdmin ? () => memberMenu(m) : undefined} />
   );
 
