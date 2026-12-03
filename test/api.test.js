@@ -57,6 +57,27 @@ test('API: rollar, guruhlar, darslar', { skip: !URL && 'TEST_DATABASE_URL yo\'q'
   assert.strictEqual((await call('PATCH', `/lessons/${lid}`, 20, { status: 'done' })).status, 200);
   assert.strictEqual((await call('DELETE', `/lessons/${lid}`, 20)).status, 200);
 
+
+  // Teacher dashboard, vazifa yaratish, topshirish va baholash
+  const overview = await (await call('GET', '/teacher/overview', 20)).json();
+  assert.strictEqual(overview.groups_count, 1);
+  assert.strictEqual(overview.students_count, 1);
+  assert.strictEqual((await call('GET', '/teacher/overview', 30)).status, 403);
+
+  const taskRes = await call('POST', `/groups/${gid}/assignments`, 20, {
+    title: 'Uyga vazifa', description: 'Mashqlarni bajaring'
+  });
+  assert.strictEqual(taskRes.status, 201);
+  const task = await taskRes.json();
+  assert.strictEqual((await call('POST', `/assignments/${task.id}/submissions`, 20, { answer: 'ustoz javobi' })).status, 403);
+  assert.strictEqual((await call('POST', `/assignments/${task.id}/submissions`, 30, { answer: 'Talaba javobi' })).status, 200);
+  assert.strictEqual((await call('GET', `/assignments/${task.id}/my-submission`, 30)).status, 200);
+  const submissions = await (await call('GET', `/assignments/${task.id}/submissions`, 20)).json();
+  assert.strictEqual(submissions.length, 1);
+  assert.strictEqual((await call('PUT', `/assignments/${task.id}/submissions/\${30}/grade`, 20, { grade: 95, feedback: 'Yaxshi' })).status, 200);
+  assert.strictEqual((await call('PUT', `/assignments/${task.id}/submissions/\${30}/grade`, 30, { grade: 100 })).status, 403);
+  assert.strictEqual((await call('GET', `/groups/${gid}/assignments`, 99)).status, 404);
+
   // Chiqib ketgan a'zo guruhni ko'rmaydi
   await groups.removeMember(gid, student.id);
   assert.strictEqual((await call('GET', `/groups/${gid}`, 30)).status, 404);
