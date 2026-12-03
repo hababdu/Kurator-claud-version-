@@ -1,0 +1,119 @@
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '../api.js';
+import { useNav } from '../nav.js';
+import { alertMessage, choose, haptic } from '../tg.js';
+import { Avatar, Cell, Empty, Field, MainAction, Section, Segmented, Spinner } from '../components/ui.jsx';
+import { LESSON_STATUS, ROLE_LABEL, formatDateTime, fullName } from '../format.js';
+
+export default function GroupScreen({ id }) {
+  const nav = useNav();
+  const [group, setGroup] = useState(null);
+  const [lessons, setLessons] = useState([]);
+  const [tab, setTab] = useState('lessons');
+  const [title, setTitle] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const g = await api('GET', `/api/groups/${id}`);
+      setGroup(g);
+      setTitle(g.title);
+      setLessons(g.status === 'active' ? await api('GET', `/api/groups/${id}/lessons`) : []);
+    } catch (e) { setError(e.message); }
+  }, [id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  if (error) return <div className="page"><Empty title="Ochib bo'lmadi">{error}</Empty></div>;
+  if (!group) return <div className="page"><Spinner /></div>;
+
+  const isAdmin = group.my_role === 'admin';
+  const canManage = isAdmin || group.my_role === 'teacher';
+  const pending = group.status === 'pending';
+
+  async function activate() {
+    setBusy(true);
+    try {
+      await api('PATCH', `/api/groups/${id}`, { title, status: 'active' });
+      haptic.ok();
+      await load();
+    } catch (e) { haptic.error(); alertMessage(e.message); }
+    setBusy(false);
+  }
+
+  async function memberMenu(m) {
+    if (!isAdmin) return;
+    const next = m.role === 'teacher' ? 'student' : 'teacher';
+    const pick = await choose(fullName(m), `Hozirgi rol: ${ROLE_LABEL[m.role]}`,
+      [{ id: next, text: next === 'teacher' ? 'Ustoz qilish' : 'Talaba qilish' }]);
+    if (!pick) return;
+    try {
+      await api('PUT', `/api/groups/${id}/members/${m.user_id}/role`, { role: pick });
+      haptic.ok();
+      await load();
+    } catch (e) { alertMessage(e.message); }
+  }
+
+  const upcoming = lessons.filter(l => l.status === 'planned' && new Date(l.starts_at) >= new Date()).reverse();
+  const past = lessons.filter(l => !upcoming.includes(l));
+  const teachers = group.members.filter(m => m.role === 'teacher');
+  const students = group.members.filter(m => m.role === 'student');
+
+  const lessonCell = l => (
+    <Cell key={l.id} title={l.title}
+      subtitle={[formatDateTime(l.starts_at), l.topic].filter(Boolean).join(' · ')}
+      right={l.status !== 'planned' ? <span className={'badge ' + (l.status === 'cancelled' ? 'muted' : '')}>{LESSON_STATUS[l.status]}</span> : null}
+      chevron={canManage}
+      onClick={canManage ? () => nav.push('lessonForm', { groupId: id, lesson: l }) : undefined} />
+  );
+
+  const memberCell = m => (
+    <Cell key={m.user_id} title={fullName(m)} subtitle={m.username ? '@' + m.username : null}
+      left={<Avatar name={fullName(m)} id={m.user_id} small />}
+      right={isAdmin ? <span className="badge">{ROLE_LABEL[m.role]}</span> : null}
+      chevron={isAdmin} onClick={isAdmin ? () => memberMenu(m) : undefined} />
+  );
+
+  return (
+    <div className={'page' + (pending || (canManage && tab === 'lessons') ? ' has-bar' : '')}>
+      <h1 className="title">{group.title}</h1>
+      <p className="lead">{pending ? 'Faollashtirilmagan guruh' : `${students.length} talaba · ${teachers.length} ustoz`}</p>
+
+      {pending ? (
+        <>
+          <Section header="Guruh nomi" footer="Guruhni faollashtirgach a'zolar uni o'z ro'yxatida ko'radi. Ustozni «A'zolar» ro'yxatidan tayinlaysiz.">
+            <Field label="Nomi" value={title} onChange={e => setTitle(e.target.value)} maxLength={100} />
+          </Section>
+          <Section header={`A'zolar (${group.members.length})`}>
+            {group.members.length ? group.members.map(memberCell) : <Cell title="Hozircha a'zo yo'q" subtitle="Odamlar guruhga kirgach yoki yozgach shu yerda paydo bo'ladi" />}
+          </Section>
+          <MainAction text="Guruhni faollashtirish" onClick={activate} loading={busy} disabled={!title.trim()} />
+        </>
+      ) : (
+        <>
+          <Segmented value={tab} onChange={t => { haptic.tap(); setTab(t); }}
+            options={[['lessons', 'Darslar'], ['members', "A'zolar"]]} />
+
+          {tab === 'lessons' && (
+            <>
+              {lessons.length === 0 && <Empty title="Darslar yo'q">{canManage ? 'Pastdagi tugma bilan birinchi darsni qo\'shing.' : 'Ustoz dars qo\'shgach shu yerda ko\'rinadi.'}</Empty>}
+              {upcoming.length > 0 && <Section header="Kelgusi darslar">{upcoming.map(lessonCell)}</Section>}
+              {past.length > 0 && <Section header="O'tgan darslar">{past.map(lessonCell)}</Section>}
+              {canManage && <MainAction text="Yangi dars" onClick={() => nav.push('lessonForm', { groupId: id })} />}
+            </>
+          )}
+
+          {tab === 'members' && (
+            <>
+              {teachers.length > 0 && <Section header="Ustozlar">{teachers.map(memberCell)}</Section>}
+              <Section header="Talabalar" footer={isAdmin ? "Rolni o'zgartirish uchun a'zoni bosing." : null}>
+                {students.length ? students.map(memberCell) : <Cell title="Talabalar yo'q" />}
+              </Section>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,30 @@
+const { Pool } = require('pg');
+const config = require('../config');
+
+const isLocal = !config.databaseUrl || /localhost|127\.0\.0\.1/.test(config.databaseUrl);
+
+const pool = new Pool({
+  connectionString: config.databaseUrl,
+  ssl: isLocal ? false : { rejectUnauthorized: false },
+  max: 10
+});
+pool.on('error', err => console.error('Baza ulanishida kutilmagan xato:', err.message));
+
+const query = (text, params) => pool.query(text, params);
+
+async function withTransaction(fn) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+module.exports = { pool, query, withTransaction };
