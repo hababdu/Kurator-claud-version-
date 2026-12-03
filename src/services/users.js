@@ -11,7 +11,8 @@ async function upsertFromTelegram(tgUser) {
      ON CONFLICT (tg_id) DO UPDATE SET
        first_name = EXCLUDED.first_name,
        last_name = EXCLUDED.last_name,
-       username = EXCLUDED.username
+       username = EXCLUDED.username,
+       is_admin = users.is_admin OR EXCLUDED.is_admin
      RETURNING id, tg_id, first_name, last_name, username, is_admin`,
     [tgUser.id, tgUser.first_name || '', tgUser.last_name || null, tgUser.username || null, isAdmin]);
   return rows[0];
@@ -27,6 +28,8 @@ async function setAdmin(userId, enabled) {
       throw err;
     }
     if (!enabled && target.rows[0].is_admin) {
+      // Bir vaqtda bir nechta admin o'zini pasaytirib yubormasligi uchun admin qatorlarini qulflaymiz.
+      await c.query('SELECT id FROM users WHERE is_admin=true FOR UPDATE');
       const count = await c.query('SELECT count(*)::int AS total FROM users WHERE is_admin=true');
       if (count.rows[0].total <= 1) {
         const err = new Error('Kamida bitta admin qolishi kerak');
