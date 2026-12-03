@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { useNav } from '../nav.js';
 import { Avatar, Cell, Empty, RoleBadge, Section, Spinner } from '../components/ui.jsx';
 import { fullName, formatDateTime } from '../format.js';
-import { alertMessage, confirmAction, haptic } from '../tg.js';
+import { alertMessage, confirmAction, choose, haptic } from '../tg.js';
 
 const ORDER = ['admin', 'teacher', 'student'];
 
@@ -47,10 +47,34 @@ export default function Home() {
   const active = groups.filter(g => g.status === 'active');
   const open = g => nav.push('group', { id: g.id });
 
-  async function leaveAdminRole() {
-    if (!(await confirmAction('Admin rolidan chiqmoqchimisiz? Keyin faqat boshqa admin sizni qayta admin qila oladi.'))) return;
+  async function switchRoleMode() {
+    const available = groups.filter(g => g.status === 'active' && g.is_member);
+    if (!available.length) {
+      alertMessage("Ustoz yoki talaba rejimiga o'tish uchun avval faol guruh a'zosi bo'lishingiz kerak.");
+      return;
+    }
+    const groupChoices = available.map(g => ({ id: String(g.id), text: g.title }));
+    const groupId = await choose("Guruhni tanlang", "Qaysi guruhda ustoz yoki talaba bo'lib ishlaysiz?", groupChoices);
+    if (!groupId) return;
+    const group = available.find(g => String(g.id) === groupId);
+    const roleChoices = [
+      { id: 'teacher', text: 'Ustoz' },
+      { id: 'student', text: 'Talaba' }
+    ];
+    const role = await choose(group.title, "Qaysi rolga o'tmoqchisiz?", roleChoices);
+    if (!role) return;
+    if (!(await confirmAction("Admin huquqlari vaqtincha o'chadi. Istalgan payt profilingizdan admin rejimini qayta yoqishingiz mumkin. Davom etasizmi?"))) return;
     try {
-      await api('DELETE', '/api/me/admin');
+      await api('PUT', '/api/me/role-mode', { groupId: Number(groupId), role });
+      haptic.ok();
+      window.location.reload();
+    } catch (e) { alertMessage(e.message); }
+  }
+
+  async function restoreAdminRole() {
+    if (!(await confirmAction("Admin rejimini qayta yoqmoqchimisiz?"))) return;
+    try {
+      await api('POST', '/api/me/admin');
       haptic.ok();
       window.location.reload();
     } catch (e) { alertMessage(e.message); }
@@ -73,7 +97,8 @@ export default function Home() {
             </div>
           </div>
         </div>
-        {user.isAdmin && <Cell title="Admin rolidan chiqish" subtitle="Boshqa admin sizni keyin qayta admin qila oladi" onClick={leaveAdminRole} tone="danger" />}
+        {user.isAdmin && <Cell title="Ustoz yoki talaba rejimiga o'tish" subtitle="Admin huquqlari vaqtincha o'chadi; keyin o'zingiz qayta yoqasiz" onClick={switchRoleMode} />}
+        {!user.isAdmin && user.canRestoreAdmin && <Cell title="Admin rejimini qayta yoqish" subtitle="Admin huquqlaringizni tiklang" onClick={restoreAdminRole} />}
         {!user.isAdmin && teaching.length > 0 && <Cell title="Ustoz sifatida" subtitle={teaching.join(', ')} />}
         {!user.isAdmin && studying.length > 0 && <Cell title="Talaba sifatida" subtitle={studying.join(', ')} />}
       </Section>
