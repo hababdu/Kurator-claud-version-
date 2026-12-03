@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { tg, inTelegram } from '../tg.js';
+import { ROLE_LABEL } from '../format.js';
 
 const COLORS = ['#e17076', '#faa774', '#a695e7', '#7bc862', '#6ec9cb', '#65aadd', '#ee7aae'];
 
-export function Avatar({ name, id = 0, small }) {
+export function Avatar({ name, id = 0, small, large }) {
   const initials = String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-  return <div className={'avatar' + (small ? ' sm' : '')} style={{ background: COLORS[Math.abs(id) % COLORS.length] }}>{initials}</div>;
+  return <div className={'avatar' + (small ? ' sm' : '') + (large ? ' lg' : '')} style={{ background: COLORS[Math.abs(id) % COLORS.length] }}>{initials}</div>;
 }
 
 export function Section({ header, footer, children }) {
@@ -40,6 +41,9 @@ export function Cell({ title, subtitle, left, right, chevron, onClick, tone }) {
     ? <button className={cls} onClick={onClick}>{body}</button>
     : <div className={cls}>{body}</div>;
 }
+
+// Rol belgisi: Admin / Ustoz / Talaba (har birining o'z rangi bor)
+export const RoleBadge = ({ role }) => <span className={'badge role-' + role}>{ROLE_LABEL[role] || role}</span>;
 
 export function Segmented({ options, value, onChange }) {
   return (

@@ -54,7 +54,7 @@ async function getDetail(user, id) {
      WHERE m.group_id=$1 AND m.status='active'
      ORDER BY (m.role='teacher') DESC, u.first_name, u.id`,
     [id]);
-  return { ...g.rows[0], my_role: role, members: members.rows };
+  return { ...g.rows[0], my_role: role, my_user_id: user.id, members: members.rows };
 }
 
 async function update(id, { title, status }) {

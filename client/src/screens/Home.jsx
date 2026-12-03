@@ -1,8 +1,16 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useNav } from '../nav.js';
-import { Avatar, Cell, Empty, Section, Spinner } from '../components/ui.jsx';
-import { ROLE_LABEL, fullName, formatDateTime } from '../format.js';
+import { Avatar, Cell, Empty, RoleBadge, Section, Spinner } from '../components/ui.jsx';
+import { fullName, formatDateTime } from '../format.js';
+
+const ORDER = ['admin', 'teacher', 'student'];
+
+// Foydalanuvchining rollari: admin global, ustoz/talaba guruhlardan
+function rolesOf(user, groups) {
+  if (user.isAdmin) return ['admin'];
+  return ORDER.filter(r => groups.some(g => g.my_role === r));
+}
 
 function GroupCell({ g, onOpen }) {
   const sub = g.status === 'pending'
@@ -13,7 +21,7 @@ function GroupCell({ g, onOpen }) {
       title={g.title}
       subtitle={sub}
       left={<Avatar name={g.title} id={g.id} />}
-      right={g.status === 'pending' ? <span className="badge warn">Yangi</span> : g.my_role !== 'admin' ? <span className="badge">{ROLE_LABEL[g.my_role]}</span> : null}
+      right={g.status === 'pending' ? <span className="badge warn">Yangi</span> : g.my_role !== 'admin' ? <RoleBadge role={g.my_role} /> : null}
       chevron
       onClick={onOpen}
     />
@@ -33,14 +41,31 @@ export default function Home() {
   if (!data) return <div className="page"><Spinner /></div>;
 
   const { user, groups } = data;
+  const roles = rolesOf(user, groups);
   const pending = groups.filter(g => g.status === 'pending');
   const active = groups.filter(g => g.status === 'active');
   const open = g => nav.push('group', { id: g.id });
 
+  const teaching = groups.filter(g => g.my_role === 'teacher' && g.status === 'active').map(g => g.title);
+  const studying = groups.filter(g => g.my_role === 'student' && g.status === 'active').map(g => g.title);
+
   return (
     <div className="page">
-      <h1 className="title">Salom, {user.firstName}</h1>
-      <p className="lead">{user.isAdmin ? 'Admin' : 'Guruhlarim'}</p>
+      {/* Men kimman: ism, @username va rol */}
+      <Section footer={user.isAdmin ? "Siz adminsiz: guruhlarni faollashtirasiz, ustoz tayinlaysiz va hammasini ko'rasiz." : null}>
+        <div className="me">
+          <Avatar name={fullName(user)} id={user.id} large />
+          <div className="grow" style={{ minWidth: 0 }}>
+            <div className="me-name">{fullName(user)}</div>
+            {user.username && <div className="me-sub">@{user.username}</div>}
+            <div className="me-roles">
+              {roles.length ? roles.map(r => <RoleBadge key={r} role={r} />) : <span className="badge muted">Guruhga qo'shilmagan</span>}
+            </div>
+          </div>
+        </div>
+        {!user.isAdmin && teaching.length > 0 && <Cell title="Ustoz sifatida" subtitle={teaching.join(', ')} />}
+        {!user.isAdmin && studying.length > 0 && <Cell title="Talaba sifatida" subtitle={studying.join(', ')} />}
+      </Section>
 
       {pending.length > 0 && (
         <Section header="Yangi guruhlar" footer="Bot guruhga qo'shildi. Nomini tekshirib, faollashtiring va ustozni tayinlang.">

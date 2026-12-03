@@ -57,6 +57,9 @@ button.cell:active, .cell.tappable:active { background: color-mix(in srgb, var(-
 .avatar.sm { width: 32px; height: 32px; font-size: 13px; }
 
 .badge { font-size: 12px; padding: 2px 8px; border-radius: 20px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); white-space: nowrap; }
+.badge.role-admin { background: color-mix(in srgb, #ff9500 18%, transparent); color: #ff9500; }
+.badge.role-teacher { background: color-mix(in srgb, #34c759 18%, transparent); color: #34c759; }
+.badge.role-student { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
 .badge.warn { background: color-mix(in srgb, #ff9500 18%, transparent); color: #ff9500; }
 .badge.muted { background: color-mix(in srgb, var(--hint) 18%, transparent); color: var(--hint); }
 
@@ -83,3 +86,11 @@ button.cell:active, .cell.tappable:active { background: color-mix(in srgb, var(-
 .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(var(--bottom) + 12px); background: var(--bg); }
 .bar button { width: 100%; height: 50px; border: 0; border-radius: var(--radius); background: var(--btn); color: var(--btn-text); font-weight: 600; }
 .bar button:disabled { opacity: .5; }
+
+/* Profil kartasi */
+.avatar.lg { width: 56px; height: 56px; font-size: 21px; }
+.me { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.me-name { font-size: 20px; font-weight: 700; letter-spacing: -.2px; }
+.me-sub { font-size: 14px; color: var(--subtitle); margin-top: 1px; }
+.me-roles { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.dot-sep { opacity: .5; margin: 0 4px; }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useNav } from '../nav.js';
 import { alertMessage, choose, haptic } from '../tg.js';
-import { Avatar, Cell, Empty, Field, MainAction, Section, Segmented, Spinner } from '../components/ui.jsx';
+import { Avatar, Cell, Empty, Field, MainAction, RoleBadge, Section, Segmented, Spinner } from '../components/ui.jsx';
 import { LESSON_STATUS, ROLE_LABEL, formatDateTime, fullName } from '../format.js';
 
 export default function GroupScreen({ id }) {
@@ -69,16 +69,20 @@ export default function GroupScreen({ id }) {
   );
 
   const memberCell = m => (
-    <Cell key={m.user_id} title={fullName(m)} subtitle={m.username ? '@' + m.username : null}
+    <Cell key={m.user_id} title={fullName(m)}
+      subtitle={[m.username ? '@' + m.username : null, m.user_id === group.my_user_id ? 'Siz' : null].filter(Boolean).join(' · ') || null}
       left={<Avatar name={fullName(m)} id={m.user_id} small />}
-      right={isAdmin ? <span className="badge">{ROLE_LABEL[m.role]}</span> : null}
+      right={<RoleBadge role={m.role} />}
       chevron={isAdmin} onClick={isAdmin ? () => memberMenu(m) : undefined} />
   );
 
   return (
     <div className={'page' + (pending || (canManage && tab === 'lessons') ? ' has-bar' : '')}>
       <h1 className="title">{group.title}</h1>
-      <p className="lead">{pending ? 'Faollashtirilmagan guruh' : `${students.length} talaba · ${teachers.length} ustoz`}</p>
+      <p className="lead">
+        {pending ? 'Faollashtirilmagan guruh' : `${students.length} talaba · ${teachers.length} ustoz`}
+        <span className="dot-sep">·</span>Siz: <RoleBadge role={group.my_role} />
+      </p>
 
       {pending ? (
         <>
