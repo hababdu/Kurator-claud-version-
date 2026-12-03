@@ -64,6 +64,30 @@ async function remove(user,id){
  await groups.requireRole(user,a.group_id,['admin','teacher']);
  await query('DELETE FROM assignments WHERE id=$1',[id]);
 }
+async function mySubmission(user,id){
+ const a=(await query("SELECT id,group_id FROM assignments WHERE id=$1 AND status='active'",[id])).rows[0];
+ if(!a)throw notFound('Faol vazifa topilmadi');
+ await groups.requireRole(user,a.group_id,['student']);
+ const r=await query(
+  `SELECT id,answer,submitted_at,grade,feedback,graded_at FROM assignment_submissions
+   WHERE assignment_id=$1 AND user_id=$2`,[id,user.id]);
+ return r.rows[0]||null;
+}
+async function submit(user,id,body){
+ const a=(await query("SELECT id,group_id,due_at,status FROM assignments WHERE id=$1",[id])).rows[0];
+ if(!a)throw notFound('Vazifa topilmadi');
+ await groups.requireRole(user,a.group_id,['student']);
+ if(a.status!=='active')throw badRequest('Vazifa yopilgan');
+ if(a.due_at && new Date(a.due_at)<new Date())throw badRequest('Topshirish muddati tugagan');
+ const answer=String(body.answer||'').trim().slice(0,10000);
+ if(!answer)throw badRequest('Javob matnini kiriting');
+ await query(
+  `INSERT INTO assignment_submissions(assignment_id,user_id,answer)
+   VALUES($1,$2,$3)
+   ON CONFLICT(assignment_id,user_id) DO UPDATE SET answer=EXCLUDED.answer,submitted_at=now(),grade=NULL,feedback=NULL,graded_by=NULL,graded_at=NULL`,
+  [id,user.id,answer]);
+ return {ok:true};
+}
 async function submissions(user,id){
  const a=(await query('SELECT id,group_id FROM assignments WHERE id=$1',[id])).rows[0];
  if(!a)throw notFound('Vazifa topilmadi');
@@ -87,4 +111,4 @@ async function grade(user,id,userId,body){
   [id,userId,grade,feedback,user.id,a.group_id]);
  if(!r.rowCount)throw notFound('Talaba topshirig‘i topilmadi');
 }
-module.exports={list,create,update,remove,submissions,grade};
+module.exports={list,create,update,remove,submissions,mySubmission,submit,grade};
