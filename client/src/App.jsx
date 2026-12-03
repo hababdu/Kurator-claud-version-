@@ -13,11 +13,13 @@ import ChallengeForm from './screens/ChallengeForm.jsx';
 import ChallengeScreen from './screens/ChallengeScreen.jsx';
 import WinnerPicker from './screens/WinnerPicker.jsx';
 import Attendance from './screens/Attendance.jsx';
+import AssignmentForm from './screens/teacher/AssignmentForm.jsx';
+import AssignmentReview from './screens/teacher/AssignmentReview.jsx';
 
 const SCREENS = {
   home: Home, group: GroupScreen, lessonForm: LessonForm, student: StudentScreen, planForm: PlanForm,
   groupPricing: GroupPricing, challenges: Challenges, challengeForm: ChallengeForm, challenge: ChallengeScreen,
-  winnerPicker: WinnerPicker, attendance: Attendance
+  winnerPicker: WinnerPicker, attendance: Attendance, assignmentForm: AssignmentForm, assignmentReview: AssignmentReview
 };
 
 export default function App() {
