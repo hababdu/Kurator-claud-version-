@@ -4,6 +4,7 @@ const { requireAdmin } = require('../middleware/auth');
 const groups = require('../services/groups');
 const users = require('../services/users');
 const lessons = require('../services/lessons');
+const stats = require('../services/stats');
 
 router.get('/groups/:id', asyncHandler(async (req, res) => {
   res.json(await groups.getDetail(req.user, parseId(req.params.id)));
@@ -33,6 +34,35 @@ router.put('/users/:userId/admin', requireAdmin, asyncHandler(async (req, res) =
     throw err;
   }
   res.json({ ok: true });
+}));
+
+// Ustoz faqat o'z guruhidagi talabalar bo'yicha moliyaviy bo'lmagan ma'lumotlarni ko'radi.
+router.get('/teacher/groups/:gid/students/:uid', asyncHandler(async (req, res) => {
+  const groupId = parseId(req.params.gid);
+  const userId = parseId(req.params.uid);
+  await groups.requireRole(req.user, groupId, ['teacher']);
+  const detail = await stats.studentDetail(groupId, userId);
+  if (detail.member.role !== 'student' || detail.member.status !== 'active') {
+    const err = new Error("Faol talaba topilmadi");
+    err.status = 404;
+    throw err;
+  }
+  const metrics = detail.metrics ? {
+    attendancePct: detail.metrics.attendancePct,
+    attended: detail.metrics.attended,
+    lessons: detail.metrics.lessons,
+    messages30: detail.metrics.messages30,
+    reactions30: detail.metrics.reactions30,
+    activityLevel: detail.metrics.activityLevel,
+    idleDays: detail.metrics.idleDays,
+    points: detail.metrics.points
+  } : null;
+  res.json({
+    member: detail.member,
+    metrics,
+    lessons: detail.lessons,
+    events: detail.events
+  });
 }));
 
 router.get('/groups/:id/lessons', asyncHandler(async (req, res) => {
