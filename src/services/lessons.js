@@ -28,8 +28,9 @@ function parseFields({ title, topic, startsAt, status }, partial) {
 
 const list = async groupId =>
   (await query(
-    `SELECT id, title, topic, starts_at, status FROM lessons
-     WHERE group_id=$1 ORDER BY starts_at DESC, id DESC LIMIT 200`, [groupId])).rows;
+    `SELECT l.id, l.title, l.topic, l.starts_at, l.status, l.checkin_sent_at,
+            (SELECT count(*) FROM attendance a WHERE a.lesson_id = l.id AND a.status IN ('present','late'))::int AS attended
+     FROM lessons l WHERE l.group_id=$1 ORDER BY l.starts_at DESC, l.id DESC LIMIT 200`, [groupId])).rows;
 
 async function create(groupId, user, body) {
   const f = parseFields(body, false);
@@ -71,4 +72,4 @@ async function remove(user, lessonId) {
   await query(`DELETE FROM lessons WHERE id=$1`, [lessonId]);
 }
 
-module.exports = { list, create, update, remove };
+module.exports = { list, create, update, remove, loadForManage };

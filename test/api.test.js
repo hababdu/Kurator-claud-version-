@@ -1,7 +1,7 @@
 // Haqiqiy Postgres kerak: TEST_DATABASE_URL bo'lmasa o'tkazib yuboriladi.
 // Misol: TEST_DATABASE_URL=postgresql://postgres:pw@localhost:5432/kurator_test npm test
 const URL = process.env.TEST_DATABASE_URL;
-if (URL) { process.env.DATABASE_URL = URL; process.env.DEV = '1'; }
+if (URL) { process.env.DATABASE_URL = URL; process.env.DEV = '1'; process.env.DB_SCHEMA = 'kurator_t_api'; }
 
 const test = require('node:test');
 const assert = require('node:assert');

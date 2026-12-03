@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useNav } from '../nav.js';
-import { Avatar, Cell, Empty, RoleBadge, Section, Spinner } from '../components/ui.jsx';
+import { Avatar, Cell, Empty, RoleBadge, Section, Spinner, TabBar } from '../components/ui.jsx';
+import Dashboard from './admin/Dashboard.jsx';
+import Payments from './admin/Payments.jsx';
+import Stats from './admin/Stats.jsx';
+import Settings from './admin/Settings.jsx';
+import ChallengeList from './admin/ChallengeList.jsx';
+
+const TABS = [['home', 'Asosiy'], ['payments', "To'lovlar"], ['stats', 'Statistika'], ['challenges', 'Chellenj'], ['settings', 'Sozlamalar']];
+let lastTab = 'home'; // ekran almashganda tanlangan tab yo'qolmasin
 import { fullName, formatDateTime } from '../format.js';
 import { alertMessage, confirmAction, choose, haptic, inTelegram } from '../tg.js';
 
@@ -32,10 +40,16 @@ function GroupCell({ g, onOpen }) {
 export default function Home() {
   const nav = useNav();
   const [data, setData] = useState(null);
+  const [ov, setOv] = useState(null);
+  const [tab, setTabState] = useState(lastTab);
   const [error, setError] = useState('');
+  const setTab = t => { lastTab = t; setTabState(t); window.scrollTo(0, 0); };
 
   useEffect(() => {
-    api('GET', '/api/me').then(setData).catch(e => setError(e.message));
+    api('GET', '/api/me').then(d => {
+      setData(d);
+      if (d.user.isAdmin) api('GET', '/api/admin/overview').then(setOv).catch(() => {});
+    }).catch(e => setError(e.message));
   }, []);
 
   if (error) return <div className="page"><Empty title="Ochib bo'lmadi">{error}</Empty></div>;
@@ -100,8 +114,20 @@ export default function Home() {
   const teaching = groups.filter(g => g.my_role === 'teacher' && g.status === 'active').map(g => g.title);
   const studying = groups.filter(g => g.my_role === 'student' && g.status === 'active').map(g => g.title);
 
+  if (user.isAdmin && tab !== 'home') {
+    return (
+      <div className="page has-tabs">
+        {tab === 'payments' && <Payments />}
+        {tab === 'stats' && <Stats />}
+        {tab === 'challenges' && <ChallengeList isAdmin />}
+        {tab === 'settings' && <Settings />}
+        <TabBar tabs={TABS} tab={tab} onChange={setTab} />
+      </div>
+    );
+  }
+
   return (
-    <div className="page">
+    <div className={'page' + (user.isAdmin ? ' has-tabs' : '')}>
       {/* Men kimman: ism, @username va rol */}
       <Section footer={user.isAdmin ? "Siz adminsiz: guruhlarni faollashtirasiz, ustoz tayinlaysiz va hammasini ko'rasiz." : null}>
         <div className="me">
@@ -120,6 +146,8 @@ export default function Home() {
         {!user.isAdmin && studying.length > 0 && <Cell title="Talaba sifatida" subtitle={studying.join(', ')} />}
       </Section>
 
+      {user.isAdmin && ov && <Dashboard ov={ov} setTab={setTab} />}
+
       {pending.length > 0 && (
         <Section header="Yangi guruhlar" footer="Bot guruhga qo'shildi. Nomini tekshirib, faollashtiring va ustozni tayinlang.">
           {pending.map(g => <GroupCell key={g.id} g={g} onOpen={() => open(g)} />)}
@@ -131,6 +159,11 @@ export default function Home() {
           {active.map(g => <GroupCell key={g.id} g={g} onOpen={() => open(g)} />)}
         </Section>
       )}
+
+      {!user.isAdmin && groups.length > 0 && (
+        <Section><Cell title="Chellenjlar" chevron onClick={() => nav.push('challenges', { isAdmin: false })} /></Section>
+      )}
+      {user.isAdmin && <TabBar tabs={TABS} tab={tab} onChange={setTab} />}
 
       {groups.length === 0 && (user.isAdmin
         ? <Empty title="Hali guruh yo'q">Botni Telegram guruhiga qo'shing va guruh adminiga aylantiring. Guruh shu yerda paydo bo'ladi.</Empty>

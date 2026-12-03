@@ -50,14 +50,19 @@ async function listForUser(user) {
 
 async function getDetail(user, id) {
   const role = await requireRole(user, id);
-  const g = await query(`SELECT id, title, status FROM groups WHERE id=$1`, [id]);
+  const g = await query(`SELECT id, title, status, default_amount, default_pay_day FROM groups WHERE id=$1`, [id]);
   const members = await query(
     `SELECT u.id AS user_id, u.first_name, u.last_name, u.username, u.is_admin, m.role, m.joined_at
      FROM group_members m JOIN users u ON u.id=m.user_id
      WHERE m.group_id=$1 AND m.status='active'
      ORDER BY (m.role='teacher') DESC, u.first_name, u.id`,
     [id]);
-  return { ...g.rows[0], my_role: role, my_user_id: user.id, members: members.rows };
+  const { default_amount, default_pay_day, ...pub } = g.rows[0];
+  // Narx faqat adminga ko'rinadi
+  return {
+    ...pub, my_role: role, my_user_id: user.id, members: members.rows,
+    ...(role === 'admin' ? { defaults: { amount: default_amount, payDay: default_pay_day } } : {})
+  };
 }
 
 async function update(id, { title, status }) {

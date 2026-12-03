@@ -5,7 +5,20 @@ import Home from './screens/Home.jsx';
 import GroupScreen from './screens/GroupScreen.jsx';
 import LessonForm from './screens/LessonForm.jsx';
 
-const SCREENS = { home: Home, group: GroupScreen, lessonForm: LessonForm };
+import StudentScreen from './screens/StudentScreen.jsx';
+import PlanForm from './screens/PlanForm.jsx';
+import GroupPricing from './screens/GroupPricing.jsx';
+import Challenges from './screens/Challenges.jsx';
+import ChallengeForm from './screens/ChallengeForm.jsx';
+import ChallengeScreen from './screens/ChallengeScreen.jsx';
+import WinnerPicker from './screens/WinnerPicker.jsx';
+import Attendance from './screens/Attendance.jsx';
+
+const SCREENS = {
+  home: Home, group: GroupScreen, lessonForm: LessonForm, student: StudentScreen, planForm: PlanForm,
+  groupPricing: GroupPricing, challenges: Challenges, challengeForm: ChallengeForm, challenge: ChallengeScreen,
+  winnerPicker: WinnerPicker, attendance: Attendance
+};
 
 export default function App() {
   const [stack, setStack] = useState([{ name: 'home', props: {} }]);
@@ -22,6 +35,8 @@ export default function App() {
     tg.BackButton.onClick(pop);
     return () => tg.BackButton.offClick(pop);
   }, [depth, pop]);
+
+  useEffect(() => { window.scrollTo(0, 0); }, [depth]);
 
   const top = stack[stack.length - 1];
   const Screen = SCREENS[top.name];

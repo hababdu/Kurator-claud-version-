@@ -4,8 +4,10 @@ const users = require('../services/users');
 const groups = require('../services/groups');
 const notify = require('../lib/notify');
 const { esc } = require('../lib/format');
+const activity = require('../services/activity');
+const attendance = require('../services/attendance');
 
-const ALLOWED_UPDATES = ['message', 'my_chat_member', 'chat_member'];
+const ALLOWED_UPDATES = ['message', 'my_chat_member', 'chat_member', 'callback_query', 'message_reaction'];
 const isGroup = chat => chat.type === 'group' || chat.type === 'supergroup';
 const isOut = status => status === 'left' || status === 'kicked';
 
@@ -75,14 +77,48 @@ function createBot() {
   bot.command('start', async ctx => {
     if (ctx.chat.type !== 'private') return;
     await users.upsertFromTelegram(ctx.from);
+    await users.markBotStarted(ctx.from.id, true);
     await ctx.reply(
       'Assalomu alaykum! Bu o\'quv markaz yordamchisi: guruhlar, darslar, vazifalar va natijalar shu yerda.',
       { reply_markup: openAppKeyboard() });
   });
 
-  // Guruhda yozgan, hali ro'yxatda yo'q odamni jimgina qo'shib qo'yadi
+  // "✅ Darsdaman" tugmasi
+  bot.callbackQuery(/^att:(\d+)$/, async ctx => {
+    let text = 'Xatolik, keyinroq urinib ko\'ring';
+    try {
+      text = await attendance.checkin({
+        lessonId: Number(ctx.match[1]), chatId: ctx.callbackQuery.message?.chat.id, tgUser: ctx.from
+      });
+    } catch (e) { console.error('Davomat xatosi:', e.message); }
+    await ctx.answerCallbackQuery({ text }).catch(() => {});
+  });
+
+  // Reaksiyalar faollik hisoblanadi (bot guruhda admin bo'lishi kerak)
+  bot.on('message_reaction', async ctx => {
+    const ev = ctx.messageReaction;
+    if (!isGroup(ev.chat) || !ev.user || ev.user.is_bot) return;
+    if ((ev.new_reaction || []).length <= (ev.old_reaction || []).length) return;
+    const g = await groups.findByChat(ev.chat.id);
+    if (!g || g.status !== 'active') return;
+    const u = await users.upsertFromTelegram(ev.user);
+    await groups.touchMember(g.id, u.id);
+    await activity.record(g.id, u.id, { reactions: 1 });
+  });
+
+  // Guruhda yozgan odamni a'zo sifatida yozib qo'yadi va faolligini hisoblaydi; shaxsiy yozishma = /start bosgan
   bot.on('message', async (ctx, next) => {
-    if (isGroup(ctx.chat)) await trackMember(ctx.chat, ctx.from, { joined: false });
+    if (isGroup(ctx.chat) && ctx.from && !ctx.from.is_bot) {
+      const g = await groups.findByChat(ctx.chat.id);
+      if (g && g.status !== 'archived') {
+        const u = await users.upsertFromTelegram(ctx.from);
+        await groups.touchMember(g.id, u.id);
+        const text = ctx.message.text || '';
+        if (g.status === 'active' && !text.startsWith('/')) await activity.record(g.id, u.id, { messages: 1 });
+      }
+    } else if (ctx.chat.type === 'private' && ctx.from) {
+      await users.markBotStarted(ctx.from.id, true);
+    }
     return next();
   });
 

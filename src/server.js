@@ -3,6 +3,7 @@ const { createApp } = require('./app');
 const { migrate } = require('./db/migrate');
 const { pool } = require('./db/pool');
 const { createBot, launch } = require('./bot');
+const jobs = require('./jobs');
 
 async function main() {
   if (!config.databaseUrl) throw new Error('DATABASE_URL berilmagan');
@@ -13,7 +14,10 @@ async function main() {
   await migrate();
   const bot = config.botToken ? createBot() : null;
   const server = createApp({ bot }).listen(config.port, () => console.log('Server ishga tushdi:', config.port));
-  if (bot) await launch(bot).catch(e => console.error('Bot ishga tushmadi:', e.message));
+  if (bot) {
+    await launch(bot).catch(e => console.error('Bot ishga tushmadi:', e.message));
+    jobs.start(); // dars boshlanishi va to'lov eslatmalari (faqat bot bor bo'lsa)
+  }
 
   const stop = () => server.close(() => pool.end().then(() => process.exit(0)));
   process.on('SIGTERM', stop);

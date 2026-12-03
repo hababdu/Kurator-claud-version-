@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { useNav } from '../nav.js';
 import { alertMessage, choose, haptic } from '../tg.js';
 import { Avatar, Cell, Empty, Field, MainAction, RoleBadge, Section, Segmented, Spinner } from '../components/ui.jsx';
-import { LESSON_STATUS, ROLE_LABEL, formatDateTime, fullName } from '../format.js';
+import { LESSON_STATUS, ROLE_LABEL, formatDateTime, fullName, money } from '../format.js';
 
 export default function GroupScreen({ id }) {
   const nav = useNav();
@@ -80,7 +80,7 @@ export default function GroupScreen({ id }) {
       subtitle={[m.username ? '@' + m.username : null, m.user_id === group.my_user_id ? 'Siz' : null].filter(Boolean).join(' · ') || null}
       left={<Avatar name={fullName(m)} id={m.user_id} small />}
       right={<RoleBadge role={m.is_admin ? 'admin' : m.role} />}
-      chevron={isAdmin} onClick={isAdmin ? () => memberMenu(m) : undefined} />
+      chevron={isAdmin} onClick={isAdmin ? () => (m.role === 'student' && !m.is_admin ? nav.push('student', { groupId: id, userId: m.user_id }) : memberMenu(m)) : undefined} />
   );
 
   return (
@@ -118,7 +118,8 @@ export default function GroupScreen({ id }) {
           {tab === 'members' && (
             <>
               {teachers.length > 0 && <Section header="Ustozlar">{teachers.map(memberCell)}</Section>}
-              <Section header="Talabalar" footer={isAdmin ? "Rolni o'zgartirish uchun a'zoni bosing." : null}>
+              {isAdmin && <Section><Cell title="To'lov narxi (butun guruhga)" subtitle={group.defaults?.amount ? `${money(group.defaults.amount)} so'm · har oy ${group.defaults.payDay}-kuni` : 'Belgilanmagan'} chevron onClick={() => nav.push('groupPricing', { groupId: id, defaults: group.defaults, onSaved: load })} /></Section>}
+              <Section header="Talabalar" footer={isAdmin ? "Talabani bosib statistika va to'lovlarini ko'rasiz." : null}>
                 {students.length ? students.map(memberCell) : <Cell title="Talabalar yo'q" />}
               </Section>
             </>

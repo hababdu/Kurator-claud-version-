@@ -1,4 +1,9 @@
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
+
+// DATE ustunlari 'YYYY-MM-DD' matn bo'lib qaytsin (vaqt mintaqasi bilan siljimasligi uchun)
+types.setTypeParser(1082, v => v);
+// BIGINT (Telegram ID'lar) son bo'lib qaytsin: ular 2^53 dan ancha kichik
+types.setTypeParser(20, v => Number(v));
 const config = require('../config');
 
 const isLocal = !config.databaseUrl || /localhost|127\.0\.0\.1/.test(config.databaseUrl);

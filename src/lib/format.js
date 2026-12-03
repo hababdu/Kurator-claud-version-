@@ -12,6 +12,15 @@ function formatDateTime(date) {
   return `${parts.day}-${MONTHS[Number(parts.month) - 1]}, ${parts.hour}:${parts.minute}`;
 }
 
+// "5-dekabr" (YYYY-MM-DD matnidan)
+function formatDay(ymd) {
+  const [, m, d] = String(ymd).split('-').map(Number);
+  return `${d}-${MONTHS[m - 1]}`;
+}
+
+// 1200000 -> "1 200 000"
+const money = n => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
-module.exports = { formatDateTime, esc };
+module.exports = { formatDateTime, formatDay, money, esc };

@@ -64,11 +64,60 @@ export function Field({ label, ...props }) {
   );
 }
 
+export function Tile({ value, label, tone, onClick }) {
+  return (
+    <button className={'tile' + (tone ? ' ' + tone : '')} onClick={onClick} disabled={!onClick}>
+      <div className="tile-value">{value}</div>
+      <div className="tile-label">{label}</div>
+    </button>
+  );
+}
+
+export const Tiles = ({ children }) => <div className="tiles">{children}</div>;
+
+export const Switch = ({ on }) => <span className={'switch' + (on ? ' on' : '')}><i /></span>;
+
+export const SwitchCell = ({ title, subtitle, checked, onChange }) =>
+  <Cell title={title} subtitle={subtitle} right={<Switch on={checked} />} onClick={() => onChange(!checked)} />;
+
+// Bir nechta variantdan tanlash (value massiv bo'lsa ko'p tanlov)
+export function Chips({ options, value, onToggle }) {
+  const on = v => (Array.isArray(value) ? value.includes(v) : value === v);
+  return (
+    <div className="chips">
+      {options.map(([v, label]) => (
+        <button key={v} className={'chip' + (on(v) ? ' on' : '')} onClick={() => onToggle(v)}>{label}</button>
+      ))}
+    </div>
+  );
+}
+
+const ICONS = {
+  home: <><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></>,
+  payments: <><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20" /></>,
+  stats: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  challenges: <><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4z" /><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3" /></>,
+  settings: <><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></>
+};
+
+export function TabBar({ tabs, tab, onChange }) {
+  return (
+    <nav className="tabbar">
+      {tabs.map(([id, label]) => (
+        <button key={id} className={tab === id ? 'on' : ''} onClick={() => onChange(id)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICONS[id]}</svg>
+          <span>{label}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 export const Spinner = () => <div className="spinner" />;
 export const Empty = ({ title, children }) => <div className="empty"><b>{title}</b>{children}</div>;
 
 // Asosiy tugma: Telegramda — pastdagi native MainButton, brauzerda — oddiy pastki tugma
-export function MainAction({ text, onClick, loading, disabled }) {
+export function MainAction({ text, onClick, loading, disabled, lifted }) {
   const native = inTelegram && !!tg.MainButton;
   const handler = useRef(onClick);
   handler.current = onClick;
@@ -89,5 +138,5 @@ export function MainAction({ text, onClick, loading, disabled }) {
   }, [native, disabled, loading]);
 
   if (native) return null;
-  return <div className="bar"><button onClick={onClick} disabled={disabled || loading}>{loading ? '…' : text}</button></div>;
+  return <div className={'bar' + (lifted ? ' lifted' : '')}><button onClick={onClick} disabled={disabled || loading}>{loading ? '…' : text}</button></div>;
 }

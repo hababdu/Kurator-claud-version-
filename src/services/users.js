@@ -86,4 +86,7 @@ async function listAdminTgIds() {
   return rows.map(r => String(r.tg_id));
 }
 
-module.exports = { upsertFromTelegram, setAdmin, switchAdminMode, restoreOwnAdmin, listAdminTgIds };
+const markBotStarted = (tgId, started) =>
+  query(`UPDATE users SET bot_started=$2 WHERE tg_id=$1`, [tgId, !!started]);
+
+module.exports = { upsertFromTelegram, setAdmin, switchAdminMode, restoreOwnAdmin, listAdminTgIds, markBotStarted };

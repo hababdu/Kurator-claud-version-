@@ -50,6 +50,7 @@ export default function LessonForm({ groupId, lesson }) {
 
       {editing && (
         <>
+          <Section><Cell title="Davomat" subtitle="Kim darsga kelganini ko'rish va belgilash" chevron onClick={() => nav.push('attendance', { lessonId: lesson.id })} /></Section>
           <Segmented value={status} onChange={setStatus}
             options={[['planned', 'Rejada'], ['done', "O'tkazildi"], ['cancelled', 'Bekor']]} />
           <Section>

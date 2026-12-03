@@ -94,3 +94,44 @@ button.cell:active, .cell.tappable:active { background: color-mix(in srgb, var(-
 .me-sub { font-size: 14px; color: var(--subtitle); margin-top: 1px; }
 .me-roles { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .dot-sep { opacity: .5; margin: 0 4px; }
+
+/* Badge variantlari */
+.badge.ok { background: color-mix(in srgb, #34c759 18%, transparent); color: #34c759; }
+.badge.bad { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
+.badge.stack { display: block; margin-top: 3px; text-align: right; }
+
+/* Dashboard kartalari */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.tile { border: 0; text-align: left; background: var(--surface); border-radius: var(--radius); padding: 12px 14px; }
+button.tile:not(:disabled):active { background: color-mix(in srgb, var(--text) 8%, var(--surface)); }
+.tile-value { font-size: 26px; font-weight: 700; letter-spacing: -.4px; line-height: 1.1; }
+.tile-label { font-size: 13px; color: var(--hint); margin-top: 3px; }
+.tile.bad .tile-value { color: var(--danger); }
+.tile.warn .tile-value { color: #ff9500; }
+.tile.ok .tile-value { color: #34c759; }
+
+/* Almashtirgich (switch) */
+.switch { width: 51px; height: 31px; border-radius: 16px; background: color-mix(in srgb, var(--hint) 35%, transparent); position: relative; transition: background .2s; flex-shrink: 0; }
+.switch i { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.25); transition: transform .2s; }
+.switch.on { background: var(--btn); }
+.switch.on i { transform: translateX(20px); }
+
+/* Chip tanlovlar */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
+.chip { border: 0; padding: 7px 14px; border-radius: 18px; background: color-mix(in srgb, var(--hint) 18%, transparent); font-size: 15px; }
+.chip.on { background: var(--btn); color: var(--btn-text); }
+
+/* Pastki tablar (admin) */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: flex; padding: 6px 4px calc(var(--bottom) + 6px);
+  background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-top: .5px solid var(--sep); }
+.tabbar button { flex: 1; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; color: var(--hint); font-size: 10.5px; }
+.tabbar svg { width: 25px; height: 25px; }
+.tabbar button.on { color: var(--btn); }
+.page.has-tabs { padding-bottom: calc(var(--bottom) + 90px); }
+.bar.lifted { bottom: calc(var(--bottom) + 58px); padding-bottom: 8px; }
+
+.row-between { display: flex; justify-content: space-between; align-items: center; }
+.pad { padding: 12px 16px; }
+.muted-text { color: var(--hint); font-size: 14px; }
+.cell-right b { color: var(--text); }
