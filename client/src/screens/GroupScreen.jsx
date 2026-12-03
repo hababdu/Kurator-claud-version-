@@ -80,7 +80,7 @@ export default function GroupScreen({ id }) {
       subtitle={[m.username ? '@' + m.username : null, m.user_id === group.my_user_id ? 'Siz' : null].filter(Boolean).join(' · ') || null}
       left={<Avatar name={fullName(m)} id={m.user_id} small />}
       right={<RoleBadge role={m.is_admin ? 'admin' : m.role} />}
-      chevron={isAdmin} onClick={isAdmin ? () => (m.role === 'student' && !m.is_admin ? nav.push('student', { groupId: id, userId: m.user_id }) : memberMenu(m)) : undefined} />
+      chevron={isAdmin || (canManage && m.role === 'student' && !m.is_admin)} onClick={isAdmin ? () => (m.role === 'student' && !m.is_admin ? nav.push('student', { groupId: id, userId: m.user_id }) : memberMenu(m)) : canManage && m.role === 'student' && !m.is_admin ? () => nav.push('student', { groupId: id, userId: m.user_id, teacherView: true }) : undefined} />
   );
 
   return (
