@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { useNav } from '../nav.js';
 import { Avatar, Cell, Empty, RoleBadge, Section, Spinner } from '../components/ui.jsx';
 import { fullName, formatDateTime } from '../format.js';
+import { alertMessage, confirmAction, haptic } from '../tg.js';
 
 const ORDER = ['admin', 'teacher', 'student'];
 
@@ -46,6 +47,15 @@ export default function Home() {
   const active = groups.filter(g => g.status === 'active');
   const open = g => nav.push('group', { id: g.id });
 
+  async function leaveAdminRole() {
+    if (!(await confirmAction('Admin rolidan chiqmoqchimisiz? Keyin faqat boshqa admin sizni qayta admin qila oladi.'))) return;
+    try {
+      await api('DELETE', '/api/me/admin');
+      haptic.ok();
+      window.location.reload();
+    } catch (e) { alertMessage(e.message); }
+  }
+
   const teaching = groups.filter(g => g.my_role === 'teacher' && g.status === 'active').map(g => g.title);
   const studying = groups.filter(g => g.my_role === 'student' && g.status === 'active').map(g => g.title);
 
@@ -63,6 +73,7 @@ export default function Home() {
             </div>
           </div>
         </div>
+        {user.isAdmin && <Cell title="Admin rolidan chiqish" subtitle="Boshqa admin sizni keyin qayta admin qila oladi" onClick={leaveAdminRole} tone="danger" />}
         {!user.isAdmin && teaching.length > 0 && <Cell title="Ustoz sifatida" subtitle={teaching.join(', ')} />}
         {!user.isAdmin && studying.length > 0 && <Cell title="Talaba sifatida" subtitle={studying.join(', ')} />}
       </Section>
