@@ -22,9 +22,9 @@ async function list(user, groupId){
   await groups.requireRole(user,groupId);
   const {rows}=await query(
     `SELECT a.id,a.group_id,a.lesson_id,a.title,a.description,a.due_at,a.status,a.created_at,
-      count(s.id)::int AS submissions,
-      count(s.id) FILTER (WHERE s.grade IS NOT NULL)::int AS graded,
-      count(m.user_id) FILTER (WHERE m.role='student' AND m.status='active')::int AS students
+      count(DISTINCT s.id)::int AS submissions,
+      count(DISTINCT s.id) FILTER (WHERE s.grade IS NOT NULL)::int AS graded,
+      count(DISTINCT m.user_id) FILTER (WHERE m.role='student' AND m.status='active')::int AS students
      FROM assignments a
      LEFT JOIN assignment_submissions s ON s.assignment_id=a.id
      LEFT JOIN group_members m ON m.group_id=a.group_id AND m.role='student' AND m.status='active'
