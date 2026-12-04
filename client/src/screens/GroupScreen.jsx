@@ -5,13 +5,14 @@ import { alertMessage, choose, haptic } from '../tg.js';
 import { Avatar, Cell, Empty, Field, MainAction, RoleBadge, Section, Segmented, Spinner } from '../components/ui.jsx';
 import { LESSON_STATUS, ROLE_LABEL, formatDateTime, fullName, money } from '../format.js';
 import TeacherAssignments from './teacher/TeacherAssignments.jsx';
+import Leaderboard from './Leaderboard.jsx';
 import StudentAssignments from './student/StudentAssignments.jsx';
 
-export default function GroupScreen({ id }) {
+export default function GroupScreen({ id, tab: initialTab }) {
   const nav = useNav();
   const [group, setGroup] = useState(null);
   const [lessons, setLessons] = useState([]);
-  const [tab, setTab] = useState('lessons');
+  const [tab, setTab] = useState(initialTab || 'lessons');
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -106,7 +107,7 @@ export default function GroupScreen({ id }) {
       ) : (
         <>
           <Segmented value={tab} onChange={t => { haptic.tap(); setTab(t); }}
-            options={[['lessons', 'Darslar'], ['members', "A'zolar"], ['assignments', 'Vazifalar']]} />
+            options={[['lessons', 'Darslar'], ['assignments', 'Vazifalar'], ['rating', 'Reyting'], ['members', "A'zolar"]]} />
 
           {tab === 'lessons' && (
             <>
@@ -118,6 +119,8 @@ export default function GroupScreen({ id }) {
           )}
 
           {tab === 'assignments' && (canManage ? <TeacherAssignments groupId={id} canManage={canManage} /> : <StudentAssignments groupId={id} />)}
+
+          {tab === 'rating' && <Leaderboard groupId={id} canManage={canManage} />}
 
           {tab === 'members' && (
             <>

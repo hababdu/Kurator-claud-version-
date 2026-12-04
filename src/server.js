@@ -19,6 +19,11 @@ async function main() {
     jobs.start(); // dars boshlanishi va to'lov eslatmalari (faqat bot bor bo'lsa)
   }
 
+  // Render bepul rejasi 15 daqiqa so'rovsiz uxlaydi: o'zimizni vaqti-vaqti bilan chaqirib turamiz
+  if (config.publicUrl && !config.dev && process.env.KEEPALIVE !== '0') {
+    setInterval(() => fetch(`${config.publicUrl}/healthz`).catch(() => {}), 10 * 60 * 1000);
+  }
+
   const stop = () => server.close(() => pool.end().then(() => process.exit(0)));
   process.on('SIGTERM', stop);
   process.on('SIGINT', stop);

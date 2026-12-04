@@ -47,3 +47,10 @@ export function choose(title, message, buttons) {
     }
   });
 }
+
+// Botni ochadi (fayl yuborish uchun): t.me/<bot>?start=<payload>
+export function openBotLink(botUsername, payload) {
+  const url = `https://t.me/${botUsername}?start=${payload}`;
+  if (inTelegram && tg.openTelegramLink) tg.openTelegramLink(url);
+  else window.open(url, '_blank');
+}

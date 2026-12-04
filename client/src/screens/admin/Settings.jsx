@@ -9,6 +9,7 @@ export default function Settings() {
   useEffect(() => { api('GET', '/api/admin/settings').then(setS).catch(e => alertMessage(e.message)); }, []);
   if (!s) return <Spinner />;
   const set = patch => setS(v => ({ ...v, ...patch }));
+  const setPoint = (k, v) => setS(x => ({ ...x, points: { ...x.points, [k]: v } }));
   const toggleDay = d => set({ remindBefore: s.remindBefore.includes(d) ? s.remindBefore.filter(x => x !== d) : [...s.remindBefore, d] });
 
   async function save() {
@@ -35,6 +36,15 @@ export default function Settings() {
       <Section header="Statistika chegaralari">
         <Field label="Davomat shundan past bo'lsa «past» (%)" type="number" inputMode="numeric" value={s.attMin} onChange={e => set({ attMin: e.target.value })} />
         <Field label="Necha kun jim bo'lsa «faol emas»" type="number" inputMode="numeric" value={s.inactiveDays} onChange={e => set({ inactiveDays: e.target.value })} />
+      </Section>
+      <Section header="Ball jadvali" footer="PDF qo'llanma tavsiyasi bo'yicha. Vazifa ballidan baho foizi beriladi; kechikkan ishda yarmi.">
+        {[['attendance', "Darsga o'z vaqtida kirish"], ['task', 'Vazifa (100% baho)'], ['streak', 'Uzluksizlik bonusi'], ['help', "O'zaro yordam"],
+          ['creative', 'Kreativ konspekt'], ['structured', 'Tizimli konspekt'], ['audio', 'Ovozli faollik']].map(([k, label]) => (
+          <Field key={k} label={`${label} (ball)`} type="number" inputMode="numeric" value={s.points[k]} onChange={e => setPoint(k, e.target.value)} />
+        ))}
+        <Field label="Necha ta dars uzluksiz = streak" type="number" inputMode="numeric" value={s.points.streakLen} onChange={e => setPoint('streakLen', e.target.value)} />
+        <Field label="Joker narxi (ball)" type="number" inputMode="numeric" value={s.points.jokerCost} onChange={e => setPoint('jokerCost', e.target.value)} />
+        <Field label="Vazifa muddatidan necha soat oldin eslatilsin" type="number" inputMode="numeric" value={s.points.deadlineHours} onChange={e => setPoint('deadlineHours', e.target.value)} />
       </Section>
       <Section header="Admin uchun">
         <SwitchCell title="Kunlik hisobot" subtitle="Har kuni botda: kechikkanlar va e'tibor kerak talabalar" checked={s.adminDigest} onChange={v => set({ adminDigest: v })} />

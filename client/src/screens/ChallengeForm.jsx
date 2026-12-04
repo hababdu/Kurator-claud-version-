@@ -2,11 +2,22 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useNav } from '../nav.js';
 import { alertMessage, haptic } from '../tg.js';
-import { Cell, Field, MainAction, Section, SwitchCell } from '../components/ui.jsx';
+import { Cell, Chips, Field, MainAction, Section, SwitchCell } from '../components/ui.jsx';
+
+// PDF qo'llanmadagi chellenj turlari: tayyor shablonlar
+const TEMPLATES = [
+  ['neat', "Eng tartibli konspekt", "Hafta yoki bo'lim yakunida ma'noli jadval, chiroyli ajratishlar va aniq xulosa bilan yozilgan konspektlar saralanadi. Eng yaxshi 3 ta konspekt guruhda e'tirof etiladi.", 15, 3],
+  ['clean', 'Toza konspekt — mustahkam ilm', "Ketma-ket belgilangan darslarda konspektni o'z vaqtida, to'liq va xulosasi bilan topshirgan talabalarga qo'shimcha ball beriladi.", 15, ''],
+  ['deadline', 'Dedlaynigacha 100%', "Butun guruh belgilangan vaqtgacha vazifani topshirish marafoni. Guruhning 80–90 foizi vaqtida topshirsa, umumiy bonus ball beriladi.", 20, ''],
+  ['ontime', 'Vazifani vaqtida, xotirjam', "Kechikmasdan, belgilangan dedlayn ichida vazifa bajarish intizomi rag'batlantiriladi.", 15, ''],
+  ['examples', 'Konspekt + 3 ta misol', "Har bir qoida uchun o'z tasavvuridan 3 ta to'g'ri misol tuzib yozganlarga qo'shimcha ball yoziladi.", 15, ''],
+  ['audio', "Ovozli jasorat", "Ovozli vazifalarni muntazam va aniq talaffuz bilan topshirgan yoki konspektni qisqa audio orqali tushuntirib bergan talabalarga ikki karra ball.", 20, ''],
+  ['streak', 'Uzluksiz zanjir (Streak)', "Ketma-ket 5 ta dars davomida birorta ham konspekt va vazifani qoldirmay, o'z vaqtida topshirgan ishtirokchilarga maxsus bonus ball.", 15, '']
+];
 
 export default function ChallengeForm() {
   const nav = useNav();
-  const [f, setF] = useState({ title: '', description: '', points: '10', maxWinners: '', deadline: '' });
+  const [f, setF] = useState({ title: '', description: '', points: '15', maxWinners: '', deadline: '', tpl: '' });
   const [groups, setGroups] = useState([]);
   const [picked, setPicked] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -34,6 +45,10 @@ export default function ChallengeForm() {
   return (
     <div className="page has-bar">
       <h1 className="title">Yangi chellenj</h1>
+      <Section header="Tayyor shablon (ixtiyoriy)">
+        <Chips options={TEMPLATES.map(t => [t[0], t[1]])} value={f.tpl}
+          onToggle={id => { const t = TEMPLATES.find(x => x[0] === id); set({ tpl: id, title: t[1], description: t[2], points: String(t[3]), maxWinners: String(t[4]) }); }} />
+      </Section>
       <Section footer="E'lon tanlangan guruhlarga avtomatik yuboriladi. G'oliblarni har guruhning ustozi belgilaydi.">
         <Field label="Nomi" value={f.title} onChange={e => set({ title: e.target.value })} maxLength={100} />
         <Field label="Shartlari" rows={3} value={f.description} onChange={e => set({ description: e.target.value })} maxLength={1000} />

@@ -6,6 +6,7 @@ const notify = require('../lib/notify');
 const { esc } = require('../lib/format');
 const activity = require('../services/activity');
 const attendance = require('../services/attendance');
+const attachments = require('../services/attachments');
 
 const ALLOWED_UPDATES = ['message', 'my_chat_member', 'chat_member', 'callback_query', 'message_reaction'];
 const isGroup = chat => chat.type === 'group' || chat.type === 'supergroup';
@@ -78,6 +79,18 @@ function createBot() {
     if (ctx.chat.type !== 'private') return;
     await users.upsertFromTelegram(ctx.from);
     await users.markBotStarted(ctx.from.id, true);
+    const me = await users.upsertFromTelegram(ctx.from);
+    if (ctx.match) {
+      try {
+        const r = await attachments.begin(me, ctx.match);
+        if (r) {
+          return ctx.reply(r.kind === 'task'
+            ? `📎 <b>${esc(r.title)}</b>\nVazifa uchun rasm, video, fayl yoki matn yuboring. Tugagach Mini App'ga qayting.`
+            : `✍️ <b>${esc(r.title)}</b>\nJavobingizni yuboring: rasm, video, fayl, audio yoki matn (bir nechta bo'lishi mumkin). Tugagach Mini App'ga qayting.`,
+            { parse_mode: 'HTML', reply_markup: openAppKeyboard() });
+        }
+      } catch (e) { return ctx.reply(e.message); }
+    }
     await ctx.reply(
       'Assalomu alaykum! Bu o\'quv markaz yordamchisi: guruhlar, darslar, vazifalar va natijalar shu yerda.',
       { reply_markup: openAppKeyboard() });
@@ -118,6 +131,11 @@ function createBot() {
       }
     } else if (ctx.chat.type === 'private' && ctx.from) {
       await users.markBotStarted(ctx.from.id, true);
+      if (!(ctx.message.text || '').startsWith('/')) {
+        const me = await users.upsertFromTelegram(ctx.from);
+        const reply = await attachments.handleMessage(me, ctx.message).catch(e => e.message);
+        if (reply) return ctx.reply(reply, { reply_markup: openAppKeyboard() });
+      }
     }
     return next();
   });
@@ -128,6 +146,7 @@ function createBot() {
 
 async function launch(bot, app) {
   notify.setBot(bot);
+  try { await bot.init(); notify.setBotUsername(bot.botInfo.username); } catch (e) { console.warn('Bot ma\'lumoti olinmadi:', e.message); }
   if (config.publicUrl) {
     await bot.api.setWebhook(`${config.publicUrl}/telegram/webhook`, {
       secret_token: config.webhookSecret,

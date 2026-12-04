@@ -8,7 +8,16 @@ const DEFAULTS = {
   remind_hour: '9',       // eslatmalar yuboriladigan soat (markaz vaqti)
   admin_digest: '1',      // adminga kunlik hisobot
   att_min: '60',          // davomat shundan past bo'lsa "past" (%)
-  inactive_days: '14'     // shuncha kun guruhda faol bo'lmasa "faol emas"
+  inactive_days: '14',    // shuncha kun guruhda faol bo'lmasa "faol emas"
+  // Ball jadvali (PDF qo'llanma tavsiyasi)
+  pts_attendance: '5', pts_task: '10', pts_streak: '15', pts_help: '5', pts_creative: '5', pts_audio: '5', pts_structured: '10',
+  joker_cost: '50', streak_len: '5', deadline_hours: '3'
+};
+
+const POINT_KEYS = {
+  attendance: ['pts_attendance', 0, 100], task: ['pts_task', 0, 100], streak: ['pts_streak', 0, 200], help: ['pts_help', 0, 100],
+  creative: ['pts_creative', 0, 100], audio: ['pts_audio', 0, 100], structured: ['pts_structured', 0, 100],
+  jokerCost: ['joker_cost', 1, 1000], streakLen: ['streak_len', 2, 30], deadlineHours: ['deadline_hours', 1, 48]
 };
 
 async function get() {
@@ -21,7 +30,8 @@ async function get() {
     remindHour: Number(raw.remind_hour),
     adminDigest: raw.admin_digest === '1',
     attMin: Number(raw.att_min),
-    inactiveDays: Number(raw.inactive_days)
+    inactiveDays: Number(raw.inactive_days),
+    points: Object.fromEntries(Object.entries(POINT_KEYS).map(([k, [key]]) => [k, Number(raw[key])]))
   };
 }
 
@@ -44,6 +54,12 @@ async function update(body) {
   if (body.adminDigest !== undefined) out.admin_digest = body.adminDigest ? '1' : '0';
   if (body.attMin !== undefined) out.att_min = String(int(body.attMin, 1, 100, 'Davomat chegarasi'));
   if (body.inactiveDays !== undefined) out.inactive_days = String(int(body.inactiveDays, 1, 90, 'Faol emaslik kunlari'));
+
+  if (body.points && typeof body.points === 'object') {
+    for (const [k, [key, min, max]] of Object.entries(POINT_KEYS)) {
+      if (body.points[k] !== undefined) out[key] = String(int(body.points[k], min, max, 'Ball qiymati'));
+    }
+  }
 
   for (const [key, value] of Object.entries(out)) {
     await query(`INSERT INTO settings(key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value`, [key, value]);

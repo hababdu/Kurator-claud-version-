@@ -6,6 +6,7 @@ const { formatDay, money, esc } = require('../lib/format');
 const settings = require('../services/settings');
 const users = require('../services/users');
 const payments = require('../services/payments');
+const rating = require('../services/rating');
 
 const TICK_MS = 60 * 1000;
 let running = false;
@@ -99,11 +100,80 @@ async function sendAdminDigest(today, sent, failed) {
   for (const tgId of await users.listAdminTgIds()) await notify.send(tgId, lines.join('\n'));
 }
 
+// Bir xil eslatma bir kunda ikki marta yuborilmasligi uchun
+const claim = async (kind, ref, day) =>
+  (await query(`INSERT INTO notice_log(kind, ref, sent_on) VALUES ($1,$2,$3::date) ON CONFLICT DO NOTHING RETURNING 1`, [kind, String(ref), day])).rowCount > 0;
+
+/* Vazifa muddatiga oz qolganda topshirmagan talabaga eslatma */
+async function runDeadlineReminders() {
+  const { points } = await settings.get();
+  const rows = (await query(
+    `SELECT a.id, a.title, a.due_at, g.title AS group_title, u.id AS user_id, u.tg_id
+     FROM assignments a JOIN groups g ON g.id=a.group_id AND g.status='active'
+     JOIN group_members m ON m.group_id=a.group_id AND m.role='student' AND m.status='active'
+     JOIN users u ON u.id=m.user_id AND u.bot_started
+     WHERE a.status='active' AND a.due_at > now() AND a.due_at <= now() + make_interval(hours => $1)
+       AND NOT EXISTS (SELECT 1 FROM assignment_submissions s WHERE s.assignment_id=a.id AND s.user_id=u.id)`, [points.deadlineHours])).rows;
+  const today = dates.today();
+  for (const r of rows) {
+    if (!(await claim('deadline', `${r.id}:${r.user_id}`, today))) continue;
+    const left = Math.max(1, Math.round((new Date(r.due_at) - Date.now()) / 36e5));
+    await notify.send(r.tg_id, `⏰ <b>Vazifa muddati tugayapti</b>\n${esc(r.title)} (${esc(r.group_title)})\nTaxminan ${left} soat qoldi. Hozir topshiring!`);
+  }
+}
+
+/* Kuniga bir marta: ustozga tekshirilmagan ishlar, talabaga bajarilmagan vazifalar */
+async function runDailyDigests() {
+  const cfg = await settings.get();
+  const today = dates.today();
+  if (dates.hourNow() < cfg.remindHour) return;
+  if ((await settings.getRaw('digest_last_run')) === today) return;
+  await settings.setRaw('digest_last_run', today);
+
+  const teachers = (await query(
+    `SELECT u.id, u.tg_id, count(*)::int AS n FROM assignment_submissions s
+     JOIN assignments a ON a.id=s.assignment_id JOIN groups g ON g.id=a.group_id AND g.status='active'
+     JOIN group_members m ON m.group_id=a.group_id AND m.role='teacher' AND m.status='active'
+     JOIN users u ON u.id=m.user_id AND u.bot_started
+     WHERE s.grade IS NULL GROUP BY u.id`)).rows;
+  for (const t of teachers) {
+    await notify.send(t.tg_id, `📝 <b>Tekshirilmagan ishlar: ${t.n} ta</b>\nMini App → guruh → Vazifalar bo'limida baholang.`);
+  }
+
+  const students = (await query(
+    `SELECT u.id, u.tg_id, json_agg(a.title ORDER BY a.due_at NULLS LAST) AS titles, count(*)::int AS n
+     FROM assignments a JOIN groups g ON g.id=a.group_id AND g.status='active'
+     JOIN group_members m ON m.group_id=a.group_id AND m.role='student' AND m.status='active'
+     JOIN users u ON u.id=m.user_id AND u.bot_started
+     WHERE a.status='active' AND (a.due_at IS NULL OR a.due_at > now())
+       AND NOT EXISTS (SELECT 1 FROM assignment_submissions s WHERE s.assignment_id=a.id AND s.user_id=u.id)
+     GROUP BY u.id`)).rows;
+  for (const s of students) {
+    const shown = s.titles.slice(0, 5).map(t => `• ${esc(t)}`).join('\n');
+    await notify.send(s.tg_id, `📚 <b>Bajarilmagan vazifalar: ${s.n} ta</b>\n${shown}${s.n > 5 ? '\n…' : ''}`);
+  }
+}
+
+/* Har yakshanba kechqurun guruhlarga haftalik reyting e'loni */
+async function runWeeklyLeaderboard() {
+  const today = dates.today();
+  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
+  if (weekday !== 0 || dates.hourNow() < 20) return;
+  const gs = (await query(`SELECT id FROM groups WHERE status='active'`)).rows;
+  for (const g of gs) {
+    if (!(await claim('leaderboard', g.id, today))) continue;
+    await rating.announce(g.id).catch(e => console.error('Reyting e\'loni xatosi:', e.message));
+  }
+}
+
 async function tick() {
   if (running) return;
   running = true;
   try { await runCheckins(); } catch (e) { console.error('Davomat xabari xatosi:', e.message); }
   try { await runReminders(); } catch (e) { console.error('Eslatmalar xatosi:', e.message); }
+  try { await runDeadlineReminders(); } catch (e) { console.error('Muddat eslatmasi xatosi:', e.message); }
+  try { await runDailyDigests(); } catch (e) { console.error('Kunlik eslatma xatosi:', e.message); }
+  try { await runWeeklyLeaderboard(); } catch (e) { console.error('Haftalik reyting xatosi:', e.message); }
   running = false;
 }
 
@@ -112,4 +182,4 @@ function start() {
   return setInterval(tick, TICK_MS);
 }
 
-module.exports = { start, tick, runCheckins, runReminders };
+module.exports = { start, tick, runCheckins, runReminders, runDeadlineReminders, runDailyDigests, runWeeklyLeaderboard };

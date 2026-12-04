@@ -52,3 +52,11 @@ export const addDaysYmd = (ymd, n) => {
   const dt = new Date(y, m - 1, d + n);
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
 };
+
+export const KIND_LABEL = { written: 'Yozma mashq', audio: 'Ovozli vazifa', test: 'Test / QuizBot', reading: 'Mutolaa / tahlil' };
+export const REASON_LABEL = {
+  attendance: 'Darsga o‘z vaqtida kirdi', task: 'Vazifa', challenge: 'Chellenj g‘olibligi', streak: 'Uzluksizlik (streak)',
+  help: 'O‘zaro yordam', creative: 'Kreativ konspekt', structured: 'Tizimli konspekt', audio: 'Ovozli faollik',
+  manual: 'Qo‘shimcha ball', joker: 'Joker'
+};
+export const signed = n => (n > 0 ? '+' : '') + n;

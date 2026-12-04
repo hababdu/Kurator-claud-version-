@@ -16,4 +16,24 @@ async function send(chatId, text, extra = {}) {
   }
 }
 
-module.exports = { setBot, send };
+// Saqlangan faylni (Telegram file_id) istalgan chatga yuboradi
+const METHOD = { photo: 'sendPhoto', video: 'sendVideo', document: 'sendDocument', audio: 'sendAudio', voice: 'sendVoice', video_note: 'sendVideoNote', animation: 'sendAnimation' };
+async function sendFile(chatId, file, caption) {
+  if (!bot) return false;
+  try {
+    if (file.type === 'text') return await send(chatId, caption ? `${caption}\n\n${file.text}` : file.text, { parse_mode: undefined });
+    const method = METHOD[file.type];
+    if (!method) return false;
+    const extra = caption && file.type !== 'video_note' && file.type !== 'voice' ? { caption, parse_mode: 'HTML' } : {};
+    return await bot.api[method](chatId, file.file_id, extra);
+  } catch (e) {
+    console.warn('Fayl yuborilmadi:', chatId, e.description || e.message);
+    return null;
+  }
+}
+
+let botUsername = process.env.BOT_USERNAME || null;
+const setBotUsername = u => { if (u) botUsername = u; };
+const getBotUsername = () => botUsername;
+
+module.exports = { setBot, send, sendFile, setBotUsername, getBotUsername };

@@ -2,6 +2,7 @@ const { query } = require('../db/pool');
 const { badRequest, notFound } = require('../lib/errors');
 const users = require('./users');
 const groups = require('./groups');
+const rating = require('./rating');
 
 const LATE_AFTER_MIN = 15;     // dars boshlanganidan keyin shuncha daqiqadan so'ng bosilsa "kechikdi"
 const WINDOW_HOURS = 4;        // tugma shuncha soat ishlaydi
@@ -36,6 +37,7 @@ async function mark(lessonId, userId, status, byUserId) {
 
   if (status === null) {
     await query(`DELETE FROM attendance WHERE lesson_id=$1 AND user_id=$2`, [lessonId, userId]);
+    await rating.onAttendance(lesson.group_id, userId, lessonId, null);
     return;
   }
   if (!['present', 'late', 'absent'].includes(status)) throw badRequest("Noto'g'ri holat");
@@ -43,6 +45,7 @@ async function mark(lessonId, userId, status, byUserId) {
     `INSERT INTO attendance(lesson_id, user_id, status, source, marked_by) VALUES ($1,$2,$3,'teacher',$4)
      ON CONFLICT (lesson_id, user_id) DO UPDATE SET status=EXCLUDED.status, source='teacher', marked_by=EXCLUDED.marked_by, marked_at=now()`,
     [lessonId, userId, status, byUserId]);
+  await rating.onAttendance(lesson.group_id, userId, lessonId, status);
 }
 
 /* Guruhdagi "Darsdaman" tugmasi bosildi. Foydalanuvchiga ko'rsatiladigan javob matnini qaytaradi. */
@@ -69,6 +72,7 @@ async function checkin({ lessonId, chatId, tgUser }) {
      ON CONFLICT (lesson_id, user_id) DO NOTHING RETURNING status`,
     [lessonId, user.id, l.is_late ? 'late' : 'present']);
   if (!ins.rowCount) return 'Davomatingiz allaqachon belgilangan';
+  if (role === 'student') await rating.onAttendance(l.group_id, user.id, lessonId, l.is_late ? 'late' : 'present');
   return l.is_late ? "Belgilandi (kechikib kirdingiz) ✅" : 'Belgilandi ✅ Dars mobaynida omad!';
 }
 

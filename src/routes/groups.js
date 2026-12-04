@@ -1,5 +1,5 @@
 const router = require('express').Router();
-const { asyncHandler, parseId } = require('../lib/errors');
+const { asyncHandler, parseId, forbidden } = require('../lib/errors');
 const { requireAdmin } = require('../middleware/auth');
 const groups = require('../services/groups');
 const users = require('../services/users');
@@ -8,7 +8,9 @@ const stats = require('../services/stats');
 const teacher = require('../services/teacher');
 
 router.get('/teacher/overview', asyncHandler(async (req, res) => {
-  res.json(await teacher.teacherOverview(req.user.id));
+  const data = await teacher.teacherOverview(req.user.id);
+  if (!req.user.is_admin && data.groups_count === 0) throw forbidden('Ustoz paneli faqat ustozlar uchun');
+  res.json(data);
 }));
 
 router.get('/groups/:id', asyncHandler(async (req, res) => {

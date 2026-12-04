@@ -132,9 +132,9 @@ test('Kurator: to\'lov, davomat, chellenj, statistika, eslatmalar', { skip: !URL
   await assert.rejects(() => challenges.award(s1, cid, gid, [s2.id]));                    // talaba o'tkaza olmaydi
   assert.deepStrictEqual(await challenges.award(teacher, cid, gid, [s1.id, s2.id]), { awarded: 2 });
   await assert.rejects(() => challenges.award(teacher, cid, gid, [s3.id]), /ko'pi bilan 2/); // limit
-  assert.strictEqual((await query(`SELECT sum(amount)::int AS n FROM points WHERE user_id=$1`, [s1.id])).rows[0].n, 15);
+  assert.strictEqual((await query(`SELECT sum(amount)::int AS n FROM points WHERE user_id=$1 AND reason='challenge'`, [s1.id])).rows[0].n, 15);
   await challenges.removeWinner(teacher, cid, gid, s1.id);
-  assert.strictEqual((await query(`SELECT count(*)::int AS n FROM points WHERE user_id=$1`, [s1.id])).rows[0].n, 0);
+  assert.strictEqual((await query(`SELECT count(*)::int AS n FROM points WHERE user_id=$1 AND reason='challenge'`, [s1.id])).rows[0].n, 0);
   await challenges.finishGroup(teacher, cid, gid);
   assert.strictEqual((await query(`SELECT status FROM challenges WHERE id=$1`, [cid])).rows[0].status, 'closed');
   assert.strictEqual((await challenges.list(s2)).length, 1); // talaba o'z guruhi chellenjini ko'radi
