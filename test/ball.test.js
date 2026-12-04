@@ -155,6 +155,29 @@ test('Ball tizimi', { skip: !URL && "TEST_DATABASE_URL yo'q" }, async t => {
   assert.ok(sent[0].text.includes('reyting') && sent[0].text.includes('ball'));
   assert.strictEqual((await call('POST', `/groups/${gid}/leaderboard/announce`, 31)).status, 403);
 
+  /* Ustoz paneli va talaba bosh sahifasi */
+  const ov = await (await call('GET', '/teacher/overview', 20)).json();
+  assert.ok(ov.pending.total >= 1, 'tekshirilmagan ishlar bor');
+  assert.ok(ov.pending.items[0].title);
+  assert.ok(ov.deadlines.some(d => d.title === 'Shoshilinch'));
+  assert.ok(Array.isArray(ov.at_risk));
+  const pr = await call('GET', `/teacher/groups/${gid}/students/${ali.id}`, 20);
+  assert.strictEqual(pr.status, 200);
+  const prj = await pr.json();
+  assert.ok(prj.history && prj.tasks && prj.metrics);
+  assert.strictEqual(prj.charges, undefined, "to'lov ma'lumoti ustozga berilmaydi");
+  assert.strictEqual(prj.plan, undefined);
+  assert.strictEqual((await call('GET', `/teacher/groups/${gid}/students/${ali.id}`, 31)).status, 403);
+  await query(`INSERT INTO payment_plans(group_id,user_id,kind,amount,pay_day) VALUES ($1,$2,'monthly',400000,5)`, [gid, vali.id]);
+  await query(`INSERT INTO charges(group_id,user_id,plan_id,title,amount,due_date) VALUES ($1,$2,(SELECT id FROM payment_plans WHERE user_id=$2),'Oylik',400000,current_date - 2)`, [gid, vali.id]);
+  const so = await (await call('GET', '/me/overview', 32)).json();
+  assert.strictEqual(so.payments.overdue.length, 1);
+  assert.strictEqual(so.payments.overdue[0].amount, 400000);
+  assert.ok(so.lessons !== undefined, 'lessons'); assert.strictEqual(so.attendance.length, 1, JSON.stringify(so.attendance)); assert.strictEqual(so.botStarted, true, 'botStarted');
+  const so2 = await (await call('GET', '/me/overview', 33)).json();
+  assert.strictEqual(so2.payments.overdue.length, 0, "boshqa talabaning to'lovi ko'rinmaydi");
+  assert.ok(so2.deadlines.some(d => d.title === 'Shoshilinch'));
+
   /* Sozlamalar */
   const cfg = await (await call('GET', '/admin/settings', null)).json();
   assert.strictEqual(cfg.points.streakLen, 2);

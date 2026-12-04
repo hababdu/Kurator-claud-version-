@@ -117,7 +117,16 @@ async function studentDetail(groupId, userId) {
      FROM charges c WHERE c.group_id=$1 AND c.user_id=$2 ORDER BY c.due_date DESC LIMIT 30`, [groupId, userId, dates.today()]);
   const plan = await query(`SELECT kind, amount, pay_day FROM payment_plans WHERE group_id=$1 AND user_id=$2`, [groupId, userId]);
 
+  const history = (await query(
+    `SELECT amount, reason, note, created_at FROM points WHERE group_id=$1 AND user_id=$2 ORDER BY created_at DESC, id DESC LIMIT 15`,
+    [groupId, userId])).rows;
+  const tasks = (await query(
+    `SELECT a.id, a.title, s.grade, s.on_time, s.submitted_at
+     FROM assignments a LEFT JOIN assignment_submissions s ON s.assignment_id=a.id AND s.user_id=$2
+     WHERE a.group_id=$1 ORDER BY a.created_at DESC LIMIT 10`, [groupId, userId])).rows;
+
   return {
+    history, tasks,
     member: {
       userId, groupId, groupTitle: m.group_title, role: m.role, status: m.status,
       joinedAt: m.joined_at, leftAt: m.left_at,

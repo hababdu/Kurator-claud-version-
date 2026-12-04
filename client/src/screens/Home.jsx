@@ -4,6 +4,7 @@ import { useNav } from '../nav.js';
 import { Avatar, Cell, Empty, RoleBadge, Section, Spinner, TabBar } from '../components/ui.jsx';
 import Dashboard from './admin/Dashboard.jsx';
 import MyProgress from './student/MyProgress.jsx';
+import StudentOverview from './student/StudentOverview.jsx';
 import Payments from './admin/Payments.jsx';
 import AdminGroups from './admin/Groups.jsx';
 import Stats from './admin/Stats.jsx';
@@ -152,7 +153,7 @@ export default function Home() {
 
       {user.isAdmin && ov && <Dashboard ov={ov} setTab={setTab} />}
       {!user.isAdmin && roles.includes('teacher') && <TeacherDashboard />}
-      {!user.isAdmin && roles.includes('student') && <MyProgress />}
+      {!user.isAdmin && roles.includes('student') && <><StudentOverview /><MyProgress /></>}
 
       {pending.length > 0 && (
         <Section header="Yangi guruhlar" footer="Bot guruhga qo'shildi. Nomini tekshirib, faollashtiring va ustozni tayinlang.">

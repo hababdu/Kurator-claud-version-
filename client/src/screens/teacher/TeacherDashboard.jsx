@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { useNav } from '../../nav.js';
 import { Cell, Empty, Section, Spinner, Tiles, Tile } from '../../components/ui.jsx';
-import { formatDateTime } from '../../format.js';
+import { KIND_LABEL, flagLabel, formatDateTime, fullName } from '../../format.js';
+import { AtRiskCell } from '../admin/Dashboard.jsx';
 
 export default function TeacherDashboard() {
   const nav = useNav();
@@ -22,8 +23,35 @@ export default function TeacherDashboard() {
           <Tile value={data.groups_count} label="Guruhlar" />
           <Tile value={data.students_count} label="Talabalar" />
           <Tile value={data.today_lessons.length} label="Bugungi darslar" />
+          <Tile value={data.pending.total} label="Tekshirilmagan ish" tone={data.pending.total ? 'warn' : 'ok'} />
         </Tiles>
       </Section>
+      {data.pending.items.length > 0 && (
+        <Section header="Tekshirish kerak">
+          {data.pending.items.map(p => (
+            <Cell key={p.assignment_id} title={p.title} subtitle={`${p.group_title} · eng eskisi ${formatDateTime(p.oldest)}`}
+              right={<span className="badge warn">{p.pending}</span>} chevron
+              onClick={() => nav.push('assignmentReview', { assignment: { id: p.assignment_id, title: p.title, kind: p.kind, status: p.status, description: null, files_count: 0 } })} />
+          ))}
+        </Section>
+      )}
+      {data.deadlines.length > 0 && (
+        <Section header="Yaqin muddatlar">
+          {data.deadlines.map(d => (
+            <Cell key={d.id} title={d.title} subtitle={`${d.group_title} · ${KIND_LABEL[d.kind]} · ${formatDateTime(d.due_at)}`}
+              right={<span className="badge">{d.submissions}/{d.students}</span>} chevron
+              onClick={() => nav.push('assignmentReview', { assignment: { id: d.id, title: d.title, kind: d.kind, status: d.status, description: null, files_count: 0 } })} />
+          ))}
+        </Section>
+      )}
+      {data.at_risk.length > 0 && (
+        <Section header={`E'tibor kerak talabalar (${data.at_risk_total})`} footer="Davomati past yoki guruhda jim talabalar. Bosib batafsil ko'ring.">
+          {data.at_risk.map(m => (
+            <AtRiskCell key={m.groupId + '-' + m.userId} m={m}
+              onOpen={() => nav.push('student', { groupId: m.groupId, userId: m.userId, teacherView: true })} />
+          ))}
+        </Section>
+      )}
       <Section header="Bugungi darslar">
         {data.today_lessons.length ? data.today_lessons.map(l => (
           <Cell key={l.id} title={l.title}

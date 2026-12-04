@@ -5,7 +5,7 @@ import { alertMessage, choose, confirmAction, haptic } from '../tg.js';
 import { Avatar, Cell, Empty, RoleBadge, Section, Spinner, Tile, Tiles } from '../components/ui.jsx';
 import { ATT_STATUS, CHARGE_STATUS, LEVEL, formatDateTime, formatDay, fullName, money, planSummary } from '../format.js';
 
-const EVENT = { joined: "Guruhga kirdi", left: 'Guruhdan chiqdi', rejoined: 'Qaytib kirdi' };
+const EVENT = { join: 'Guruhga kirdi', leave: 'Guruhdan chiqdi' };
 const tone = n => (n === null ? null : n < 60 ? 'bad' : n < 80 ? 'warn' : 'ok');
 
 export default function StudentScreen({ groupId, userId, teacherView = false }) {
@@ -17,7 +17,7 @@ export default function StudentScreen({ groupId, userId, teacherView = false }) 
 
   if (error) return <div className="page"><Empty title="Ochib bo'lmadi">{error}</Empty></div>;
   if (!d) return <div className="page"><Spinner /></div>;
-  const { member: m, metrics: x, plan, charges, lessons, events } = d;
+  const { member: m, metrics: x, plan, charges = [], lessons, events, history = [], tasks = [] } = d;
   const name = fullName(m);
 
   async function changeRole() {
@@ -63,6 +63,23 @@ export default function StudentScreen({ groupId, userId, teacherView = false }) 
       )}
       {x && x.idleDays !== null && <p className="muted-text pad">Oxirgi faollik: {x.idleDays === 0 ? 'bugun' : `${x.idleDays} kun oldin`}</p>}
 
+      {tasks.length > 0 && (
+        <Section header="Vazifalar">
+          {tasks.map(t => (
+            <Cell key={t.id} title={t.title}
+              subtitle={t.submitted_at ? formatDateTime(t.submitted_at) + (t.on_time ? '' : ' · kechikkan') : 'Topshirmagan'}
+              right={<span className={'badge ' + (t.grade !== null ? 'ok' : t.submitted_at ? 'warn' : 'bad')}>{t.grade !== null ? t.grade + '/100' : t.submitted_at ? 'Tekshirilmagan' : '—'}</span>} />
+          ))}
+        </Section>
+      )}
+      {history.length > 0 && (
+        <Section header="Ball tarixi">
+          {history.slice(0, 8).map((h, i) => (
+            <Cell key={i} title={h.note || h.reason} subtitle={formatDateTime(h.created_at)}
+              right={<b style={{ color: h.amount < 0 ? 'var(--danger)' : '#34c759' }}>{h.amount > 0 ? '+' : ''}{h.amount}</b>} />
+          ))}
+        </Section>
+      )}
       {!teacherView && <Section header="To'lov rejasi">
         <Cell title={planSummary(plan)} chevron onClick={editPlan} />
       </Section>}

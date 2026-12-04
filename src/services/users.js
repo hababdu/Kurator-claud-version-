@@ -12,7 +12,7 @@ async function upsertFromTelegram(tgUser) {
        first_name = EXCLUDED.first_name,
        last_name = EXCLUDED.last_name,
        username = EXCLUDED.username
-     RETURNING id, tg_id, first_name, last_name, username, is_admin, can_restore_admin`,
+     RETURNING id, tg_id, first_name, last_name, username, is_admin, can_restore_admin, bot_started`,
     [tgUser.id, tgUser.first_name || '', tgUser.last_name || null, tgUser.username || null, isAdmin]);
   return rows[0];
 }

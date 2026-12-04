@@ -68,7 +68,9 @@ router.get('/teacher/groups/:gid/students/:uid', asyncHandler(async (req, res) =
     member: detail.member,
     metrics,
     lessons: detail.lessons,
-    events: detail.events
+    events: detail.events,
+    history: detail.history,
+    tasks: detail.tasks
   });
 }));
 

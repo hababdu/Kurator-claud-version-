@@ -32,4 +32,6 @@ router.delete('/me/admin', requireAdmin, asyncHandler(async (req, res) => {
   res.json({ ok: true });
 }));
 
+router.get('/me/overview', asyncHandler(async (req, res) => res.json(await require('../services/student').overview(req.user))));
+
 module.exports = router;

@@ -120,7 +120,7 @@ export default function GroupScreen({ id, tab: initialTab }) {
 
           {tab === 'assignments' && (canManage ? <TeacherAssignments groupId={id} canManage={canManage} /> : <StudentAssignments groupId={id} />)}
 
-          {tab === 'rating' && <Leaderboard groupId={id} canManage={canManage} />}
+          {tab === 'rating' && <><Leaderboard groupId={id} canManage={canManage} /><Section><Cell title="Chellenjlar" chevron onClick={() => nav.push('challenges', { isAdmin })} /></Section></>}
 
           {tab === 'members' && (
             <>

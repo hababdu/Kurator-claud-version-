@@ -1,5 +1,6 @@
 const { query } = require('../db/pool');
 const config = require('../config');
+const stats = require('./stats');
 
 async function teacherOverview(userId) {
   const { rows } = await query(
@@ -34,7 +35,31 @@ async function teacherOverview(userId) {
        COALESCE((SELECT json_agg(json_build_object('id', g.id, 'title', g.title) ORDER BY g.title) FROM my_groups g), '[]'::json) AS groups`,
     [userId, config.tz]
   );
-  return rows[0];
+  const data = rows[0];
+  const groupIds = data.groups.map(g => g.id);
+
+  // Tekshirilmagan ishlar (vazifa bo'yicha)
+  const pend = (await query(
+    `SELECT a.id AS assignment_id, a.title, a.kind, a.status, a.group_id, g.title AS group_title,
+            count(*)::int AS pending, min(s.submitted_at) AS oldest
+     FROM assignment_submissions s JOIN assignments a ON a.id=s.assignment_id
+     JOIN groups g ON g.id=a.group_id WHERE s.grade IS NULL AND a.group_id = ANY($1::int[])
+     GROUP BY a.id, g.title ORDER BY min(s.submitted_at) LIMIT 20`, [groupIds])).rows;
+  data.pending = { total: pend.reduce((n, r) => n + r.pending, 0), items: pend.slice(0, 6) };
+
+  // Yaqin muddatlar
+  data.deadlines = (await query(
+    `SELECT a.id, a.title, a.kind, a.status, a.group_id, g.title AS group_title, a.due_at,
+            (SELECT count(*) FROM assignment_submissions s WHERE s.assignment_id=a.id)::int AS submissions,
+            (SELECT count(*) FROM group_members m WHERE m.group_id=a.group_id AND m.role='student' AND m.status='active')::int AS students
+     FROM assignments a JOIN groups g ON g.id=a.group_id
+     WHERE a.group_id = ANY($1::int[]) AND a.status='active' AND a.due_at > now() ORDER BY a.due_at LIMIT 5`, [groupIds])).rows;
+
+  // E'tibor kerak talabalar (faqat o'z guruhlari)
+  const risk = (await stats.atRisk()).filter(m => groupIds.includes(m.groupId));
+  data.at_risk_total = risk.length;
+  data.at_risk = risk.slice(0, 6);
+  return data;
 }
 
 module.exports = { teacherOverview };
