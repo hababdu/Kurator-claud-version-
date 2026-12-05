@@ -27,10 +27,11 @@ export default function Payments() {
 
   const total = rows ? rows.reduce((s, c) => s + Number(c.amount), 0) : 0;
   return (
-    <SwipeTabs ids={['overdue', 'upcoming', 'paid']} value={status} onChange={setStatus}>
+    <SwipeTabs ids={['overdue', 'upcoming', 'paid']} value={status} onChange={setStatus} header={<>
       <h1 className="title">To'lovlar</h1>
       <Segmented value={status} onChange={s => { haptic.tap(); setStatus(s); }}
         options={[['overdue', 'Kechikkan'], ['upcoming', 'Yaqin'], ['paid', "To'langan"]]} />
+    </>}>
       {!rows ? <Spinner /> : rows.length === 0
         ? <Empty title="Bo'sh">{status === 'overdue' ? "Kechikkan to'lov yo'q 👍" : "Bu bo'limda to'lov yo'q"}</Empty>
         : (

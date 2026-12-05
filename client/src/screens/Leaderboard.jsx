@@ -28,8 +28,8 @@ export default function Leaderboard({ groupId, canManage }) {
   }
 
   return (
-    <SwipeTabs ids={['all', 'week']} value={period} onChange={setPeriod}>
-      <Segmented value={period} onChange={p => { haptic.tap(); setPeriod(p); }} options={[['all', 'Umumiy'], ['week', 'Shu hafta']]} />
+    <SwipeTabs ids={['all', 'week']} value={period} onChange={setPeriod}
+      header={<Segmented value={period} onChange={p => { haptic.tap(); setPeriod(p); }} options={[['all', 'Umumiy'], ['week', 'Shu hafta']]} />}>
       {!data ? <Spinner /> : data.rows.length === 0 ? <Empty title="Talabalar yo'q">Guruhga talabalar qo'shilgach reyting shu yerda ko'rinadi.</Empty> : (
         <Section footer={canManage ? "Talabani bosib qo'shimcha ball bering." : null}>
           {data.rows.map(r => (

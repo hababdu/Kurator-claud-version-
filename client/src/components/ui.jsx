@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Component, createRef, useEffect, useRef } from 'react';
 import { tg, inTelegram, haptic } from '../tg.js';
 import { ROLE_LABEL } from '../format.js';
 
@@ -56,44 +56,66 @@ function scrollsSideways(el, stop) {
   return false;
 }
 
-export function SwipeTabs({ ids, value, onChange, disabled, children }) {
-  const root = useRef(null);
-  const start = useRef(null);
-  const prev = useRef(value);
+export class SwipeTabs extends Component {
+  root = createRef();
+  stage = createRef();
+  pane = createRef();
+  start = null;
 
-  // Bo'lim almashganda tarkib surilgan tomondan silliq kirib keladi
-  useLayoutEffect(() => {
-    const from = ids.indexOf(prev.current), to = ids.indexOf(value);
-    prev.current = value;
-    if (from < 0 || to < 0 || from === to || !root.current || !root.current.animate) return;
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    root.current.animate(
-      [{ opacity: 0.55 }, { opacity: 1 }], { duration: 140, easing: 'ease-out' });
-  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Almashishdan oldin joriy tarkibning nusxasi olinadi: u chiqib ketayotganda ko'rinib turadi
+  getSnapshotBeforeUpdate(prev) {
+    if (prev.value === this.props.value || !this.pane.current) return null;
+    const clone = this.pane.current.cloneNode(true);
+    clone.setAttribute('aria-hidden', 'true');
+    return clone;
+  }
 
-  const onStart = e => {
+  componentDidUpdate(prev, _s, clone) {
+    const { ids, value } = this.props;
+    const from = ids.indexOf(prev.value), to = ids.indexOf(value);
+    if (!clone || from < 0 || to < 0 || from === to) return;
+    const stage = this.stage.current, pane = this.pane.current;
+    if (!stage || !pane || !pane.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const dir = to > from ? 1 : -1;
+    const opts = { duration: 280, easing: 'cubic-bezier(.3,.7,.2,1)' };
+    Object.assign(clone.style, { position: 'absolute', top: 0, left: 0, width: '100%', pointerEvents: 'none' });
+    stage.appendChild(clone);
+    // Avval birinchi oyna yopiladi, ketidan ikkinchisi ochiladi
+    const out = clone.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-dir * 100}%)`, opacity: 0.3 }], { ...opts, duration: 240, fill: 'forwards' });
+    out.onfinish = out.oncancel = () => clone.remove();
+    pane.animate([{ transform: `translateX(${dir * 100}%)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { ...opts, delay: 60, fill: 'backwards' });
+  }
+
+  onStart = e => {
     const t = e.touches[0];
-    start.current = disabled || e.touches.length > 1 || t.clientX < 20 || e.target.closest(NO_SWIPE) || scrollsSideways(e.target, root.current)
+    this.start = this.props.disabled || e.touches.length > 1 || t.clientX < 20 || e.target.closest(NO_SWIPE) || scrollsSideways(e.target, this.root.current)
       ? null : { x: t.clientX, y: t.clientY };
   };
-  const onEnd = e => {
-    const s0 = start.current; start.current = null;
+
+  onEnd = e => {
+    const s0 = this.start; this.start = null;
     if (!s0) return;
+    const { ids, value, onChange } = this.props;
     const t = e.changedTouches[0];
     const dx = t.clientX - s0.x, dy = t.clientY - s0.y;
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
     const next = ids[ids.indexOf(value) + (dx < 0 ? 1 : -1)];
     if (next === undefined) return;
-    e.stopPropagation(); // ichki bo'lim o'tkazsa, tashqi bo'lim o'tmaydi; chetiga yetganda tashqisi o'tadi
+    e.stopPropagation();
     haptic.tap();
     onChange(next);
   };
 
-  return (
-    <div ref={root} className="swipe" onTouchStart={onStart} onTouchEnd={onEnd} onTouchCancel={() => { start.current = null; }}>
-      {children}
-    </div>
-  );
+  render() {
+    return (
+      <div ref={this.root} className="swipe" onTouchStart={this.onStart} onTouchEnd={this.onEnd} onTouchCancel={() => { this.start = null; }}>
+        {this.props.header}
+        <div ref={this.stage} className="swipe-stage">
+          <div ref={this.pane}>{this.props.children}</div>
+        </div>
+      </div>
+    );
+  }
 }
 
 export function Segmented({ options, value, onChange }) {

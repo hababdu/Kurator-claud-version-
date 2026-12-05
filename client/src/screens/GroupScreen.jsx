@@ -109,9 +109,9 @@ export default function GroupScreen({ id, tab: initialTab }) {
           <MainAction text="Guruhni faollashtirish" onClick={activate} loading={busy} disabled={!title.trim()} />
         </>
       ) : (
-        <SwipeTabs ids={GROUP_TABS} value={tab} onChange={setTab}>
-          <Segmented value={tab} onChange={t => { haptic.tap(); setTab(t); }}
-            options={[['lessons', 'Darslar'], ['assignments', 'Vazifalar'], ['rating', 'Reyting'], ['members', "A'zolar"]]} />
+        <SwipeTabs ids={GROUP_TABS} value={tab} onChange={setTab}
+          header={<Segmented value={tab} onChange={t => { haptic.tap(); setTab(t); }}
+            options={[['lessons', 'Darslar'], ['assignments', 'Vazifalar'], ['rating', 'Reyting'], ['members', "A'zolar"]]} />}>
 
           {tab === 'lessons' && (
             <>
