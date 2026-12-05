@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useNav } from '../nav.js';
 import { alertMessage, choose, haptic } from '../tg.js';
-import { Avatar, Cell, Empty, Field, MainAction, RoleBadge, Section, Segmented, Spinner } from '../components/ui.jsx';
+import { Avatar, Cell, Empty, Field, MainAction, RoleBadge, Section, Segmented, Spinner, SwipeTabs } from '../components/ui.jsx';
 import { LESSON_STATUS, ROLE_LABEL, formatDateTime, fullName, money } from '../format.js';
 import TeacherAssignments from './teacher/TeacherAssignments.jsx';
 import Leaderboard from './Leaderboard.jsx';
 import StudentAssignments from './student/StudentAssignments.jsx';
+
+const GROUP_TABS = ['lessons', 'assignments', 'rating', 'members'];
 
 export default function GroupScreen({ id, tab: initialTab }) {
   const nav = useNav();
@@ -105,7 +107,7 @@ export default function GroupScreen({ id, tab: initialTab }) {
           <MainAction text="Guruhni faollashtirish" onClick={activate} loading={busy} disabled={!title.trim()} />
         </>
       ) : (
-        <>
+        <SwipeTabs ids={GROUP_TABS} value={tab} onChange={setTab}>
           <Segmented value={tab} onChange={t => { haptic.tap(); setTab(t); }}
             options={[['lessons', 'Darslar'], ['assignments', 'Vazifalar'], ['rating', 'Reyting'], ['members', "A'zolar"]]} />
 
@@ -131,7 +133,7 @@ export default function GroupScreen({ id, tab: initialTab }) {
               </Section>
             </>
           )}
-        </>
+        </SwipeTabs>
       )}
     </div>
   );

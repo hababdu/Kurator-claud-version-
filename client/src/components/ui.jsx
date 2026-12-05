@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { tg, inTelegram } from '../tg.js';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { tg, inTelegram, haptic } from '../tg.js';
 import { ROLE_LABEL } from '../format.js';
 
 const COLORS = ['#e17076', '#faa774', '#a695e7', '#7bc862', '#6ec9cb', '#65aadd', '#ee7aae'];
@@ -44,6 +44,58 @@ export function Cell({ title, subtitle, left, right, chevron, onClick, tone }) {
 
 // Rol belgisi: Admin / Ustoz / Talaba (har birining o'z rangi bor)
 export const RoleBadge = ({ role }) => <span className={'badge role-' + role}>{ROLE_LABEL[role] || role}</span>;
+
+// Telegramdagi kabi: ekranni chapga/o'ngga surib bo'limlar orasida o'tish
+const NO_SWIPE = 'input, textarea, select, [data-noswipe]';
+
+function scrollsSideways(el, stop) {
+  for (; el && el !== stop; el = el.parentElement) {
+    const o = getComputedStyle(el).overflowX;
+    if ((o === 'auto' || o === 'scroll') && el.scrollWidth > el.clientWidth) return true;
+  }
+  return false;
+}
+
+export function SwipeTabs({ ids, value, onChange, disabled, children }) {
+  const root = useRef(null);
+  const start = useRef(null);
+  const prev = useRef(value);
+
+  // Bo'lim almashganda tarkib surilgan tomondan silliq kirib keladi
+  useLayoutEffect(() => {
+    const from = ids.indexOf(prev.current), to = ids.indexOf(value);
+    prev.current = value;
+    if (from < 0 || to < 0 || from === to || !root.current || !root.current.animate) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    root.current.animate(
+      [{ transform: `translateX(${to > from ? 36 : -36}px)`, opacity: 0.2 }, { transform: 'none', opacity: 1 }],
+      { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onStart = e => {
+    const t = e.touches[0];
+    start.current = disabled || e.touches.length > 1 || t.clientX < 20 || e.target.closest(NO_SWIPE) || scrollsSideways(e.target, root.current)
+      ? null : { x: t.clientX, y: t.clientY };
+  };
+  const onEnd = e => {
+    const s0 = start.current; start.current = null;
+    if (!s0) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - s0.x, dy = t.clientY - s0.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    const next = ids[ids.indexOf(value) + (dx < 0 ? 1 : -1)];
+    if (next === undefined) return;
+    e.stopPropagation(); // ichki bo'lim o'tkazsa, tashqi bo'lim o'tmaydi; chetiga yetganda tashqisi o'tadi
+    haptic.tap();
+    onChange(next);
+  };
+
+  return (
+    <div ref={root} className="swipe" onTouchStart={onStart} onTouchEnd={onEnd} onTouchCancel={() => { start.current = null; }}>
+      {children}
+    </div>
+  );
+}
 
 export function Segmented({ options, value, onChange }) {
   return (

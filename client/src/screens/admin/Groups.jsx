@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useState} from 'react';
 import {api} from '../../api.js';
 import {useNav} from '../../nav.js';
-import {Avatar,Cell,Empty,Section,Segmented,Spinner} from '../../components/ui.jsx';
+import {Avatar,Cell,Empty,Section,Segmented,SwipeTabs,Spinner} from '../../components/ui.jsx';
 import {alertMessage,choose,confirmAction,haptic} from '../../tg.js';
 
 const FILTERS=[['pending','Kutilmoqda'],['active','Faol'],['archived','Arxiv']];
@@ -22,9 +22,9 @@ export default function AdminGroups(){
   catch(e){alertMessage(e.message)}
  }
  useEffect(()=>{load()},[load]);
- return <>
+ return <SwipeTabs ids={FILTERS.map(f=>f[0])} value={status} onChange={setStatus}>
   <h1 className="title">Guruhlar</h1>
-  <Segmented value={status} onChange={setStatus} options={FILTERS}/>
+  <Segmented value={status} onChange={s=>{haptic.tap();setStatus(s)}} options={FILTERS}/>
   {!rows?<Spinner/>:error?<Empty title="Guruhlarni yuklab bo‘lmadi">{error}</Empty>:rows.length===0
    ?<Empty title="Guruh topilmadi">{status==='pending'?'Telegram bot guruhga qo‘shilgach, yangi guruh shu yerda paydo bo‘ladi.':'Bu holatda guruh yo‘q.'}</Empty>
    :<Section>{rows.map(g=><Cell key={g.id} title={g.title}
@@ -32,5 +32,5 @@ export default function AdminGroups(){
       left={<Avatar name={g.title} id={g.id}/>}
       right={<span className={'badge '+(g.status==='pending'?'warn':g.status==='archived'?'muted':'ok')}>{g.status==='pending'?'Kutilmoqda':g.status==='archived'?'Arxiv':'Faol'}</span>}
       chevron onClick={()=>manage(g)}/>)}</Section>}
- </>;
+ </SwipeTabs>;
 }

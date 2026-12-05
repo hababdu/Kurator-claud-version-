@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { useNav } from '../../nav.js';
 import { alertMessage, choose, haptic } from '../../tg.js';
-import { Avatar, Cell, Empty, Section, Segmented, Spinner } from '../../components/ui.jsx';
+import { Avatar, Cell, Empty, Section, Segmented, SwipeTabs, Spinner } from '../../components/ui.jsx';
 import { formatDay, fullName, money } from '../../format.js';
 
 export default function Payments() {
@@ -31,7 +31,7 @@ export default function Payments() {
 
   const total = rows ? rows.reduce((s, c) => s + Number(c.amount), 0) : 0;
   return (
-    <>
+    <SwipeTabs ids={['overdue', 'upcoming', 'paid']} value={status} onChange={setStatus}>
       <h1 className="title">To'lovlar</h1>
       <Segmented value={status} onChange={s => { haptic.tap(); setStatus(s); }}
         options={[['overdue', 'Kechikkan'], ['upcoming', 'Yaqin'], ['paid', "To'langan"]]} />
@@ -47,6 +47,6 @@ export default function Payments() {
             ))}
           </Section>
         )}
-    </>
+    </SwipeTabs>
   );
 }

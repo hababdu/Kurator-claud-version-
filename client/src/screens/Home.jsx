@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useNav } from '../nav.js';
-import { Avatar, Cell, Empty, RoleBadge, Section, Spinner, TabBar } from '../components/ui.jsx';
+import { Avatar, Cell, Empty, RoleBadge, Section, Spinner, SwipeTabs, TabBar } from '../components/ui.jsx';
 import Dashboard from './admin/Dashboard.jsx';
 import MyProgress from './student/MyProgress.jsx';
 import StudentOverview from './student/StudentOverview.jsx';
@@ -121,11 +121,13 @@ export default function Home() {
   if (user.isAdmin && tab !== 'home') {
     return (
       <div className="page has-tabs">
-        {tab === 'groups' && <AdminGroups />}
-        {tab === 'payments' && <Payments />}
-        {tab === 'stats' && <Stats />}
-        {tab === 'challenges' && <ChallengeList isAdmin />}
-        {tab === 'settings' && <Settings />}
+        <SwipeTabs ids={TABS.map(t => t[0])} value={tab} onChange={setTab}>
+          {tab === 'groups' && <AdminGroups />}
+          {tab === 'payments' && <Payments />}
+          {tab === 'stats' && <Stats />}
+          {tab === 'challenges' && <ChallengeList isAdmin />}
+          {tab === 'settings' && <Settings />}
+        </SwipeTabs>
         <TabBar tabs={TABS} tab={tab} onChange={setTab} />
       </div>
     );
@@ -133,6 +135,7 @@ export default function Home() {
 
   return (
     <div className={'page' + (user.isAdmin ? ' has-tabs' : '')}>
+      <SwipeTabs ids={TABS.map(t => t[0])} value={tab} onChange={setTab} disabled={!user.isAdmin}>
       {/* Men kimman: ism, @username va rol */}
       <Section footer={user.isAdmin ? "Siz adminsiz: guruhlarni faollashtirasiz, ustoz tayinlaysiz va hammasini ko'rasiz." : null}>
         <div className="me">
@@ -175,6 +178,7 @@ export default function Home() {
       {groups.length === 0 && (user.isAdmin
         ? <Empty title="Hali guruh yo'q">Botni Telegram guruhiga qo'shing va guruh adminiga aylantiring. Guruh shu yerda paydo bo'ladi.</Empty>
         : <Empty title="Siz hali guruhga qo'shilmagansiz">Guruhga kirganingizdan keyin u shu yerda ko'rinadi.</Empty>)}
+      </SwipeTabs>
     </div>
   );
 }

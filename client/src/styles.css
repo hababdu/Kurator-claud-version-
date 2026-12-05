@@ -142,3 +142,5 @@ button.tile:not(:disabled):active { background: color-mix(in srgb, var(--text) 8
 .progress i { display: block; height: 100%; background: var(--btn); }
 .field select { width: 100%; border: 0; outline: 0; background: none; padding: 2px 0; font-size: 17px; color: var(--text); }
 .field + .field::before, .field + label.field::before { content: ""; }
+
+.swipe { min-height: 65vh; touch-action: pan-y; }

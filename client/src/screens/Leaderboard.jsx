@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { alertMessage, choose, confirmAction, haptic } from '../tg.js';
-import { Avatar, Cell, Empty, Section, Segmented, Spinner } from '../components/ui.jsx';
+import { Avatar, Cell, Empty, Section, Segmented, SwipeTabs, Spinner } from '../components/ui.jsx';
 import { fullName } from '../format.js';
 
 const medal = r => (r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : r);
@@ -30,7 +30,7 @@ export default function Leaderboard({ groupId, canManage }) {
   }
 
   return (
-    <>
+    <SwipeTabs ids={['all', 'week']} value={period} onChange={setPeriod}>
       <Segmented value={period} onChange={p => { haptic.tap(); setPeriod(p); }} options={[['all', 'Umumiy'], ['week', 'Shu hafta']]} />
       {!data ? <Spinner /> : data.rows.length === 0 ? <Empty title="Talabalar yo'q">Guruhga talabalar qo'shilgach reyting shu yerda ko'rinadi.</Empty> : (
         <Section footer={canManage ? "Talabani bosib qo'shimcha ball bering." : null}>
@@ -43,6 +43,6 @@ export default function Leaderboard({ groupId, canManage }) {
         </Section>
       )}
       {canManage && <Section><Cell title="Reytingni guruhga e'lon qilish" onClick={announce} /></Section>}
-    </>
+    </SwipeTabs>
   );
 }
