@@ -1,15 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api } from '../../api.js';
+import { useGet } from '../../hooks.js';
 import { useNav } from '../../nav.js';
 import { Cell, Empty, MainAction, Section, Spinner } from '../../components/ui.jsx';
 import { KIND_LABEL, formatDateTime } from '../../format.js';
 
 export default function TeacherAssignments({ groupId, canManage }) {
   const nav = useNav();
-  const [items, setItems] = useState(null);
-  const [error, setError] = useState('');
-  const load = useCallback(() => api('GET', `/api/groups/${groupId}/assignments`).then(setItems).catch(e => setError(e.message)), [groupId]);
-  useEffect(() => { load(); }, [load]);
+  const { data: items, error, reload: load } = useGet(`/api/groups/${groupId}/assignments`);
   if (error) return <Empty title="Vazifalar ochilmadi">{error}</Empty>;
   if (!items) return <Spinner />;
   return (

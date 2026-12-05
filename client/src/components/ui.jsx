@@ -68,8 +68,7 @@ export function SwipeTabs({ ids, value, onChange, disabled, children }) {
     if (from < 0 || to < 0 || from === to || !root.current || !root.current.animate) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     root.current.animate(
-      [{ transform: `translateX(${to > from ? 36 : -36}px)`, opacity: 0.2 }, { transform: 'none', opacity: 1 }],
-      { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      [{ opacity: 0.55 }, { opacity: 1 }], { duration: 140, easing: 'ease-out' });
   }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onStart = e => {

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { prefetch, useGet } from '../hooks.js';
 import { alertMessage, choose, confirmAction, haptic } from '../tg.js';
 import { Avatar, Cell, Empty, Section, Segmented, SwipeTabs, Spinner } from '../components/ui.jsx';
 import { fullName } from '../format.js';
@@ -8,11 +9,8 @@ const medal = r => (r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : r);
 
 export default function Leaderboard({ groupId, canManage }) {
   const [period, setPeriod] = useState('all');
-  const [data, setData] = useState(null);
-  const load = useCallback(() => {
-    api('GET', `/api/groups/${groupId}/leaderboard?period=${period}`).then(setData).catch(e => { alertMessage(e.message); setData({ rows: [] }); });
-  }, [groupId, period]);
-  useEffect(() => { setData(null); load(); }, [load]);
+  const { data, reload: load } = useGet(`/api/groups/${groupId}/leaderboard?period=${period}`);
+  useEffect(() => { prefetch(`/api/groups/${groupId}/leaderboard?period=${period === 'all' ? 'week' : 'all'}`); }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function bonus(r) {
     const pick = await choose(fullName(r), "Qo'shimcha ball berish", [

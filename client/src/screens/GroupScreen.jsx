@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { prefetch } from '../hooks.js';
 import { api } from '../api.js';
 import { useNav } from '../nav.js';
 import { alertMessage, choose, haptic } from '../tg.js';
@@ -29,6 +30,7 @@ export default function GroupScreen({ id, tab: initialTab }) {
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { prefetch(`/api/groups/${id}/assignments`); prefetch(`/api/groups/${id}/leaderboard?period=all`); }, [id]);
 
   if (error) return <div className="page"><Empty title="Ochib bo'lmadi">{error}</Empty></div>;
   if (!group) return <div className="page"><Spinner /></div>;

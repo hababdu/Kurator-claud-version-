@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
+import { prefetch, useGet } from '../../hooks.js';
 import { useNav } from '../../nav.js';
 import { alertMessage, choose, haptic } from '../../tg.js';
 import { Avatar, Cell, Empty, Section, Segmented, SwipeTabs, Spinner } from '../../components/ui.jsx';
@@ -8,13 +9,8 @@ import { formatDay, fullName, money } from '../../format.js';
 export default function Payments() {
   const nav = useNav();
   const [status, setStatus] = useState('overdue');
-  const [rows, setRows] = useState(null);
-
-  const load = useCallback(() => {
-    setRows(null);
-    api('GET', `/api/admin/charges?status=${status}`).then(setRows).catch(e => { alertMessage(e.message); setRows([]); });
-  }, [status]);
-  useEffect(load, [load]);
+  const { data: rows, reload: load } = useGet(`/api/admin/charges?status=${status}`);
+  useEffect(() => { ['overdue', 'upcoming', 'paid'].forEach(k => k !== status && prefetch(`/api/admin/charges?status=${k}`)); }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function open(c) {
     const paid = !!c.paid_at;
