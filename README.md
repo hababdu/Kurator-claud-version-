@@ -38,16 +38,6 @@ Yangi jadval: `src/db/migrations/002_nom.sql`. Eski migratsiyalarni o'zgartirman
 1. @BotFather: bot yarating, tokenni oling.
 2. Neon yoki Render Postgres: `DATABASE_URL`.
 3. Render env: `DATABASE_URL`, `BOT_TOKEN`, `ADMIN_IDS` (Telegram ID, @userinfobot orqali).
-
-### Baza yopiq Telegram kanalda (ixtiyoriy)
-
-`DATABASE_URL` o'rniga: `STORAGE=channel` va `STORAGE_CHANNEL_ID=-100...` qo'ying. Botni yopiq kanalga **admin** qiling
-(xabar yuborish, pin qilish va o'chirish huquqlari bilan). Baza jarayon ichida ishlaydi (PGlite), uning nusxasi
-o'zgarganda (5 soniya kutib, kamida 30 soniyada bir marta) kanalga fayl qilib yuboriladi va pin qilinadi; ishga tushganda
-pin qilingan nusxa yuklab olinadi. Kanalda oxirgi 3 ta nusxa turadi.
-
-Cheklovlar: kamida ~1 GB RAM kerak (Render bepul 512 MB yetmaydi); faqat bitta nusxa ishlashi kerak; nusxa 19 MB dan oshmasligi
-kerak; oxirgi saqlashdan keyingi bir necha soniyalik o'zgarish o'chib ketishi mumkin (server kutilmaganda to'xtasa).
 4. Botni guruhga qo'shing va **guruh admini qiling** (a'zolarning kirish-chiqishini ko'rishi uchun).
 5. Mini App: BotFather -> Bot Settings -> Menu Button, yoki bot o'zi menyu tugmasini o'rnatadi (PUBLIC_URL bor bo'lsa).
 
