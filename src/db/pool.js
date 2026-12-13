@@ -17,12 +17,30 @@ const pool = new Pool({
 pool.on('connect', client => client.query(`SET search_path TO ${config.dbSchema}`));
 pool.on('error', err => console.error('Baza ulanishida kutilmagan xato:', err.message));
 
-const query = (text, params) => pool.query(text, params);
+// Sxemani har so'rov bilan birga (bitta tranzaksiyada) o'rnatamiz: Neon pooler (pgbouncer) sessiya sozlamasini
+// yo'qotib qo'yishi mumkin, shunda «relation "groups" does not exist» xatosi chiqardi.
+const SCHEMA_SQL = `SET LOCAL search_path TO ${config.dbSchema}`;
+async function query(text, params) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(SCHEMA_SQL);
+    const result = await client.query(text, params);
+    await client.query('COMMIT');
+    return result;
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+}
 
 async function withTransaction(fn) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    await client.query(SCHEMA_SQL);
     const result = await fn(client);
     await client.query('COMMIT');
     return result;
