@@ -52,6 +52,12 @@ router.post('/admin/groups/:gid/plans/apply', asyncHandler(async (req, res) => {
   res.json(await payments.applyGroupMonthly(parseId(req.params.gid), req.body));
 }));
 
+router.post('/admin/backup', asyncHandler(async (req, res) => {
+  const r = await require('../services/backup').sendToChannel();
+  if (!r.ok) throw require('../lib/errors').badRequest(r.reason);
+  res.json(r);
+}));
+
 router.get('/admin/settings', asyncHandler(async (req, res) => res.json(await settings.get())));
 router.put('/admin/settings', asyncHandler(async (req, res) => res.json(await settings.update(req.body))));
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { alertMessage, haptic } from '../../tg.js';
-import { Chips, Field, MainAction, Section, Spinner, SwitchCell } from '../../components/ui.jsx';
+import { Cell, Chips, Field, MainAction, Section, Spinner, SwitchCell } from '../../components/ui.jsx';
 
 export default function Settings() {
   const [s, setS] = useState(null);
@@ -20,6 +20,11 @@ export default function Settings() {
       alertMessage('Saqlandi');
     } catch (e) { haptic.error(); alertMessage(e.message); }
     setBusy(false);
+  }
+
+  async function backupNow() {
+    try { const r = await api('POST', '/api/admin/backup'); haptic.ok(); alertMessage(`Kanalga yuborildi (${r.rows} qator)`); }
+    catch (e) { haptic.error(); alertMessage(e.message); }
   }
 
   return (
@@ -48,6 +53,9 @@ export default function Settings() {
       </Section>
       <Section header="Admin uchun">
         <SwitchCell title="Kunlik hisobot" subtitle="Har kuni botda: kechikkanlar va e'tibor kerak talabalar" checked={s.adminDigest} onChange={v => set({ adminDigest: v })} />
+      </Section>
+      <Section header="Zaxira" footer="Baza nusxasi har kuni soat 03:00 dan keyin yopiq Telegram kanalga avtomatik yuboriladi.">
+        <Cell title="Zaxira nusxani hozir olish" onClick={backupNow} />
       </Section>
       <MainAction text="Saqlash" onClick={save} loading={busy} lifted />
     </>

@@ -166,6 +166,18 @@ async function runWeeklyLeaderboard() {
   }
 }
 
+/* Har kuni 03:00 dan keyin bazaning to'liq nusxasi yopiq kanalga */
+async function runBackup() {
+  const backup = require('../services/backup');
+  if (!backup.enabled() || dates.hourNow() < 3) return;
+  if (!(await claim('backup', 'daily', dates.today()))) return;
+  const r = await backup.sendToChannel();
+  if (!r.ok) {
+    console.error('Zaxira yuborilmadi:', r.reason);
+    await query(`DELETE FROM notice_log WHERE kind='backup' AND sent_on=$1::date`, [dates.today()]); // keyingi daqiqada qayta urinadi
+  }
+}
+
 async function tick() {
   if (running) return;
   running = true;
@@ -173,6 +185,7 @@ async function tick() {
   try { await runReminders(); } catch (e) { console.error('Eslatmalar xatosi:', e.message); }
   try { await runDeadlineReminders(); } catch (e) { console.error('Muddat eslatmasi xatosi:', e.message); }
   try { await runDailyDigests(); } catch (e) { console.error('Kunlik eslatma xatosi:', e.message); }
+  try { await runBackup(); } catch (e) { console.error('Zaxira xatosi:', e.message); }
   try { await runWeeklyLeaderboard(); } catch (e) { console.error('Haftalik reyting xatosi:', e.message); }
   running = false;
 }
@@ -182,4 +195,4 @@ function start() {
   return setInterval(tick, TICK_MS);
 }
 
-module.exports = { start, tick, runCheckins, runReminders, runDeadlineReminders, runDailyDigests, runWeeklyLeaderboard };
+module.exports = { start, tick, runBackup, runCheckins, runReminders, runDeadlineReminders, runDailyDigests, runWeeklyLeaderboard };

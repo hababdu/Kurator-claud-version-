@@ -75,6 +75,13 @@ function createBot() {
     }
   });
 
+  // Admin uchun: bazaning zaxira nusxasini hozir yopiq kanalga yuborish
+  bot.command('zaxira', async ctx => {
+    if (ctx.chat.type !== 'private' || !config.adminIds.has(String(ctx.from.id))) return;
+    const r = await require('../services/backup').sendToChannel().catch(e => ({ ok: false, reason: e.message }));
+    await ctx.reply(r.ok ? `✅ Zaxira kanalga yuborildi (${r.tables} jadval, ${r.rows} qator)` : `⚠️ ${r.reason}`);
+  });
+
   bot.command('start', async ctx => {
     if (ctx.chat.type !== 'private') return;
     await users.upsertFromTelegram(ctx.from);

@@ -32,8 +32,20 @@ async function sendFile(chatId, file, caption) {
   }
 }
 
+// Xotiradagi faylni (Buffer) hujjat qilib yuboradi
+async function sendDocument(chatId, buf, filename, caption) {
+  if (!bot || chatId == null) return false;
+  try {
+    const { InputFile } = require('grammy');
+    return await bot.api.sendDocument(chatId, new InputFile(buf, filename), caption ? { caption } : {});
+  } catch (e) {
+    console.warn('Hujjat yuborilmadi:', chatId, e.description || e.message);
+    return e.error_code === 403 ? { blocked: true } : null;
+  }
+}
+
 let botUsername = process.env.BOT_USERNAME || null;
 const setBotUsername = u => { if (u) botUsername = u; };
 const getBotUsername = () => botUsername;
 
-module.exports = { setBot, send, sendFile, setBotUsername, getBotUsername };
+module.exports = { setBot, send, sendFile, sendDocument, setBotUsername, getBotUsername };
