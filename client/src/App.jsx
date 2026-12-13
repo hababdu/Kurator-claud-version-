@@ -11,6 +11,8 @@ import GroupPricing from './screens/GroupPricing.jsx';
 import Challenges from './screens/Challenges.jsx';
 import ChallengeForm from './screens/ChallengeForm.jsx';
 import ChallengeScreen from './screens/ChallengeScreen.jsx';
+import GroupForm from './screens/GroupForm.jsx';
+import MemberForm from './screens/MemberForm.jsx';
 import WinnerPicker from './screens/WinnerPicker.jsx';
 import Attendance from './screens/Attendance.jsx';
 import AssignmentForm from './screens/teacher/AssignmentForm.jsx';
@@ -19,7 +21,7 @@ import StudentAssignment from './screens/student/StudentAssignment.jsx';
 
 const SCREENS = {
   home: Home, group: GroupScreen, lessonForm: LessonForm, student: StudentScreen, planForm: PlanForm,
-  groupPricing: GroupPricing, challenges: Challenges, challengeForm: ChallengeForm, challenge: ChallengeScreen,
+  groupPricing: GroupPricing, groupForm: GroupForm, memberForm: MemberForm, challenges: Challenges, challengeForm: ChallengeForm, challenge: ChallengeScreen,
   winnerPicker: WinnerPicker, attendance: Attendance, assignmentForm: AssignmentForm, assignmentReview: AssignmentReview, studentAssignment: StudentAssignment
 };
 

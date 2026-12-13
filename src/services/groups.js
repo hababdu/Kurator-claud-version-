@@ -1,5 +1,5 @@
 const { query, withTransaction } = require('../db/pool');
-const { badRequest, forbidden, notFound } = require('../lib/errors');
+const { HttpError, badRequest, forbidden, notFound } = require('../lib/errors');
 
 /* ---------- Ruxsatlar ---------- */
 
@@ -50,22 +50,22 @@ async function listForUser(user) {
 
 async function getDetail(user, id) {
   const role = await requireRole(user, id);
-  const g = await query(`SELECT id, title, status, default_amount, default_pay_day FROM groups WHERE id=$1`, [id]);
+  const g = await query(`SELECT id, title, status, tg_chat_id, default_amount, default_pay_day FROM groups WHERE id=$1`, [id]);
   const members = await query(
     `SELECT u.id AS user_id, u.first_name, u.last_name, u.username, u.is_admin, m.role, m.joined_at
      FROM group_members m JOIN users u ON u.id=m.user_id
      WHERE m.group_id=$1 AND m.status='active'
      ORDER BY (m.role='teacher') DESC, u.first_name, u.id`,
     [id]);
-  const { default_amount, default_pay_day, ...pub } = g.rows[0];
+  const { default_amount, default_pay_day, tg_chat_id, ...pub } = g.rows[0];
   // Narx faqat adminga ko'rinadi
   return {
     ...pub, my_role: role, my_user_id: user.id, members: members.rows,
-    ...(role === 'admin' ? { defaults: { amount: default_amount, payDay: default_pay_day } } : {})
+    ...(role === 'admin' ? { defaults: { amount: default_amount, payDay: default_pay_day }, chat_id: tg_chat_id } : {})
   };
 }
 
-async function update(id, { title, status }) {
+async function update(id, { title, status, chatId }) {
   const sets = [], vals = [];
   if (title !== undefined) {
     const t = String(title).trim().slice(0, 100);
@@ -76,10 +76,65 @@ async function update(id, { title, status }) {
     if (!['active', 'archived'].includes(status)) throw badRequest("Noto'g'ri holat");
     vals.push(status); sets.push(`status=$${vals.length}`);
   }
+  if (chatId !== undefined) {
+    vals.push(parseChatId(chatId)); sets.push(`tg_chat_id=$${vals.length}`);
+  }
   if (!sets.length) throw badRequest("O'zgartirish yo'q");
   vals.push(id);
-  const { rowCount } = await query(`UPDATE groups SET ${sets.join(', ')} WHERE id=$${vals.length}`, vals);
+  try {
+    const { rowCount } = await query(`UPDATE groups SET ${sets.join(', ')} WHERE id=$${vals.length}`, vals);
+    if (!rowCount) throw notFound('Guruh topilmadi');
+  } catch (e) { throw chatTaken(e); }
+}
+
+// Bo'sh bo'lsa null (ulanmagan); aks holda Telegram chat ID (guruhlar uchun odatda -100... bilan boshlanadi)
+function parseChatId(v) {
+  if (v === null || v === undefined || String(v).trim() === '') return null;
+  const t = String(v).trim();
+  if (!/^-?\d{5,20}$/.test(t)) throw badRequest("Chat ID raqam bo'lishi kerak (masalan -1001234567890)");
+  return t;
+}
+
+function chatTaken(e) {
+  if (e && e.code === '23505') return new HttpError(409, "Bu Telegram chat boshqa guruhga ulangan");
+  return e;
+}
+
+async function create({ title, chatId }) {
+  const t = String(title || '').trim().slice(0, 100);
+  if (!t) throw badRequest('Guruh nomi kerak');
+  try {
+    const { rows } = await query(
+      `INSERT INTO groups(title, tg_chat_id, status) VALUES ($1, $2, 'active') RETURNING id, title, status`,
+      [t, parseChatId(chatId)]);
+    return rows[0];
+  } catch (e) { throw chatTaken(e); }
+}
+
+// Guruhni va unga bog'liq hamma narsani (darslar, vazifalar, to'lovlar, ballar) butunlay o'chiradi
+async function remove(id) {
+  const { rowCount } = await query(`DELETE FROM groups WHERE id=$1`, [id]);
   if (!rowCount) throw notFound('Guruh topilmadi');
+}
+
+// Admin qo'lda a'zo qo'shadi: Telegram ID yoki bazada bor foydalanuvchining @username'i bilan
+async function addMemberManually(groupId, { tgId, username, role }) {
+  if (!['teacher', 'student'].includes(role || 'student')) throw badRequest("Noto'g'ri rol");
+  let user;
+  const un = String(username || '').trim().replace(/^@/, '');
+  const id = String(tgId || '').trim();
+  if (id) {
+    if (!/^\d{3,15}$/.test(id)) throw badRequest("Telegram ID faqat raqamlardan iborat bo'lishi kerak");
+    user = (await query(
+      `INSERT INTO users(tg_id, first_name) VALUES ($1, 'Foydalanuvchi')
+       ON CONFLICT (tg_id) DO UPDATE SET tg_id=EXCLUDED.tg_id RETURNING id`, [id])).rows[0];
+  } else if (un) {
+    user = (await query(`SELECT id FROM users WHERE lower(username)=lower($1)`, [un])).rows[0];
+    if (!user) throw notFound("Bu @username bilan foydalanuvchi topilmadi. U avval botga /start yozsin yoki Telegram ID kiriting");
+  } else throw badRequest('Telegram ID yoki @username kiriting');
+  await addMember(groupId, user.id);
+  await query(`UPDATE group_members SET role=$3 WHERE group_id=$1 AND user_id=$2`, [groupId, user.id, role || 'student']);
+  return { userId: user.id };
 }
 
 async function setMemberRole(groupId, userId, role) {
@@ -150,6 +205,6 @@ async function tgChatId(groupId) {
 }
 
 module.exports = {
-  roleOf, requireRole, listForUser, getDetail, update, setMemberRole,
+  roleOf, requireRole, listForUser, getDetail, update, setMemberRole, create, remove, addMemberManually,
   registerChat, archiveChat, findByChat, addMember, touchMember, removeMember, tgChatId
 };

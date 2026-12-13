@@ -1,5 +1,5 @@
 const router = require('express').Router();
-const { asyncHandler, parseId, forbidden } = require('../lib/errors');
+const { asyncHandler, parseId, forbidden, notFound } = require('../lib/errors');
 const { requireAdmin } = require('../middleware/auth');
 const groups = require('../services/groups');
 const users = require('../services/users');
@@ -19,6 +19,25 @@ router.get('/groups/:id', asyncHandler(async (req, res) => {
 
 router.patch('/groups/:id', requireAdmin, asyncHandler(async (req, res) => {
   await groups.update(parseId(req.params.id), req.body);
+  res.json({ ok: true });
+}));
+
+router.post('/admin/groups', requireAdmin, asyncHandler(async (req, res) => {
+  res.status(201).json(await groups.create(req.body));
+}));
+
+router.delete('/admin/groups/:id', requireAdmin, asyncHandler(async (req, res) => {
+  await groups.remove(parseId(req.params.id));
+  res.json({ ok: true });
+}));
+
+router.post('/groups/:id/members', requireAdmin, asyncHandler(async (req, res) => {
+  res.status(201).json(await groups.addMemberManually(parseId(req.params.id), req.body));
+}));
+
+router.delete('/groups/:id/members/:userId', requireAdmin, asyncHandler(async (req, res) => {
+  const ok = await groups.removeMember(parseId(req.params.id), parseId(req.params.userId));
+  if (!ok) throw notFound("A'zo topilmadi");
   res.json({ ok: true });
 }));
 

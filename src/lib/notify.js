@@ -6,7 +6,7 @@ let bot = null;
 const setBot = b => { bot = b; };
 
 async function send(chatId, text, extra = {}) {
-  if (!bot) return false;
+  if (!bot || chatId == null) return false;
   try {
     return await bot.api.sendMessage(chatId, text, { parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...extra });
   } catch (e) {
@@ -19,7 +19,7 @@ async function send(chatId, text, extra = {}) {
 // Saqlangan faylni (Telegram file_id) istalgan chatga yuboradi
 const METHOD = { photo: 'sendPhoto', video: 'sendVideo', document: 'sendDocument', audio: 'sendAudio', voice: 'sendVoice', video_note: 'sendVideoNote', animation: 'sendAnimation' };
 async function sendFile(chatId, file, caption) {
-  if (!bot) return false;
+  if (!bot || chatId == null) return false;
   try {
     if (file.type === 'text') return await send(chatId, caption ? `${caption}\n\n${file.text}` : file.text, { parse_mode: undefined });
     const method = METHOD[file.type];

@@ -20,6 +20,12 @@ export default function StudentScreen({ groupId, userId, teacherView = false }) 
   const { member: m, metrics: x, plan, charges = [], lessons, events, history = [], tasks = [] } = d;
   const name = fullName(m);
 
+  async function removeFromGroup() {
+    if (!(await confirmAction("Talaba guruhdan chiqarilsinmi? Ballari va to'lov tarixi saqlanadi."))) return;
+    try { await api('DELETE', `/api/groups/${groupId}/members/${userId}`); haptic.ok(); nav.pop(); }
+    catch (e) { alertMessage(e.message); }
+  }
+
   async function changeRole() {
     const next = m.role === 'teacher' ? 'student' : 'teacher';
     const ok = await confirmAction(`${name} ${next === 'teacher' ? 'ustoz' : 'talaba'} qilinsinmi?`);
@@ -110,6 +116,7 @@ export default function StudentScreen({ groupId, userId, teacherView = false }) 
 
       {!teacherView && <Section>
         <Cell title={m.role === 'teacher' ? 'Talaba qilish' : 'Ustoz qilish'} onClick={changeRole} />
+        <Cell tone="danger" title="Guruhdan chiqarish" onClick={removeFromGroup} />
       </Section>}
     </div>
   );
