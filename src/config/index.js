@@ -6,6 +6,9 @@ const botToken = env.BOT_TOKEN;
 const config = {
   port: Number(env.PORT) || 3000,
   databaseUrl: env.DATABASE_URL,
+  // 'postgres' (DATABASE_URL) yoki 'channel': baza xotirada ishlaydi, nusxasi yopiq Telegram kanalda saqlanadi
+  storage: env.STORAGE === 'channel' ? 'channel' : 'postgres',
+  storageChannelId: env.STORAGE_CHANNEL_ID,
   // Dastur bazada o'z sxemasida ishlaydi: boshqa loyiha jadvallari (users, lessons ...) bilan to'qnashmaydi
   dbSchema: env.DB_SCHEMA || 'kurator',
   botToken,

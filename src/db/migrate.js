@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { pool } = require('./pool');
+const { pool, init } = require('./pool');
 const config = require('../config');
 
 const DIR = path.join(__dirname, 'migrations');
@@ -8,6 +8,7 @@ const DIR = path.join(__dirname, 'migrations');
 // migrations/*.sql ni nomi bo'yicha bajaradi; bajarilganlari schema_migrations'da belgilanadi.
 // Yangi o'zgarish: 002_nom.sql qo'shing. Eski fayllarni o'zgartirmang.
 async function migrate() {
+  await init();
   await pool.query(`CREATE SCHEMA IF NOT EXISTS ${config.dbSchema}`);
   await pool.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
     name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
