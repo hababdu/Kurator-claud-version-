@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { prefetch } from '../hooks.js';
 import { api } from '../api.js';
 import { useNav } from '../nav.js';
-import { alertMessage, choose, haptic } from '../tg.js';
+import { alertMessage, choose, confirmAction, haptic } from '../tg.js';
 import { Avatar, Cell, Empty, Field, MainAction, RoleBadge, Section, Segmented, Spinner, SwipeTabs } from '../components/ui.jsx';
 import { LESSON_STATUS, ROLE_LABEL, formatDateTime, fullName, money } from '../format.js';
 import TeacherAssignments from './teacher/TeacherAssignments.jsx';
@@ -47,6 +47,12 @@ export default function GroupScreen({ id, tab: initialTab }) {
       await load();
     } catch (e) { haptic.error(); alertMessage(e.message); }
     setBusy(false);
+  }
+
+  async function rollCall() {
+    if (!(await confirmAction("Guruh chatiga «Men shu guruhdaman» tugmali xabar yuborilsinmi?"))) return;
+    try { await api('POST', `/api/groups/${id}/roll-call`); haptic.ok(); alertMessage('Xabar guruhga yuborildi. A\'zolar tugmani bossa, shu yerda paydo bo\'ladi.'); }
+    catch (e) { haptic.error(); alertMessage(e.message); }
   }
 
   async function memberMenu(m) {
@@ -128,6 +134,9 @@ export default function GroupScreen({ id, tab: initialTab }) {
 
           {tab === 'members' && (
             <>
+              {canManage && <Section footer="Telegram guruhdagi eski a'zolarni bot o'zi ko'ra olmaydi. Guruhga tugmali xabar yuboriladi: bosgan odam ro'yxatga yoziladi.">
+                <Cell title="A'zolarni ro'yxatga olish" subtitle="Guruhga «Men shu guruhdaman» tugmasini yuborish" chevron onClick={rollCall} />
+              </Section>}
               {teachers.length > 0 && <Section header="Ustozlar">{teachers.map(memberCell)}</Section>}
               {isAdmin && <Section>
                 <Cell title="Guruhni tahrirlash" subtitle="Nomi, Telegram chat, o'chirish" chevron onClick={() => nav.push('groupForm', { group, onSaved: load, onDeleted: () => { nav.pop(); nav.pop(); } })} />

@@ -75,6 +75,21 @@ function createBot() {
     }
   });
 
+  // Oddiy guruh superguruhga aylandi: chat ID o'zgaradi
+  bot.on('message:migrate_to_chat_id', async ctx => {
+    const ok = await groups.migrateChat(ctx.chat.id, ctx.message.migrate_to_chat_id);
+    if (ok) console.log('Guruh superguruhga ko\'chdi:', ctx.chat.id, '->', ctx.message.migrate_to_chat_id);
+  });
+
+  // «Men shu guruhdaman» tugmasi: bosgan odam guruh a'zosi sifatida yoziladi
+  bot.callbackQuery(/^join:(\d+)$/, async ctx => {
+    const chat = ctx.callbackQuery.message && ctx.callbackQuery.message.chat;
+    if (!chat || !isGroup(chat) || ctx.from.is_bot) return ctx.answerCallbackQuery();
+    const u = await users.upsertFromTelegram(ctx.from);
+    const g = await groups.enrollFromChat(chat.id, u.id);
+    await ctx.answerCallbackQuery({ text: g ? "✅ Siz guruh ro'yxatiga yozildingiz" : 'Bu guruh topilmadi', show_alert: false });
+  });
+
   // Admin uchun: bazaning zaxira nusxasini hozir yopiq kanalga yuborish
   bot.command('zaxira', async ctx => {
     if (ctx.chat.type !== 'private' || !config.adminIds.has(String(ctx.from.id))) return;

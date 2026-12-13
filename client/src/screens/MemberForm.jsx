@@ -15,9 +15,10 @@ export default function MemberForm({ groupId, onSaved }) {
   async function save() {
     setBusy(true);
     try {
-      const body = /^\d+$/.test(v) ? { tgId: v, role } : { username: v, role };
-      await api('POST', `/api/groups/${groupId}/members`, body);
+      const items = v.split(/[\s,;]+/).filter(Boolean);
+      const r = await api('POST', `/api/groups/${groupId}/members`, { items, role });
       haptic.ok();
+      if (r.failed.length) alertMessage(`${r.added} ta qo'shildi.\nQo'shilmadi:\n` + r.failed.map(f => `${f.item}: ${f.error}`).join('\n'));
       onSaved && onSaved();
       nav.pop();
     } catch (e) { haptic.error(); alertMessage(e.message); setBusy(false); }
@@ -26,8 +27,8 @@ export default function MemberForm({ groupId, onSaved }) {
   return (
     <div className="page has-bar">
       <h1 className="title">A'zo qo'shish</h1>
-      <Section footer="Telegram ID (raqam) yoki botda allaqachon bor odamning @username'i. Telegram ID ni @userinfobot orqali bilib olish mumkin.">
-        <Field label="Telegram ID yoki @username" value={who} onChange={e => setWho(e.target.value)} autoCapitalize="none" />
+      <Section footer="Har birini yangi qatordan yoki probel bilan yozing. Telegram ID (raqam) yoki botda allaqachon bor odamning @username'i. Telegram ID ni @userinfobot orqali bilib olish mumkin.">
+        <Field label="Telegram ID yoki @username (bir nechta bo'lishi mumkin)" rows={4} value={who} onChange={e => setWho(e.target.value)} autoCapitalize="none" />
       </Section>
       <Section header="Roli">
         <Cell title="Talaba" right={role === 'student' ? <span className="badge ok">✓</span> : null} onClick={() => setRole('student')} />

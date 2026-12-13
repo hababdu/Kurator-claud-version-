@@ -12,7 +12,7 @@ test('Guruh boshqaruvi', { skip: !URL && "TEST_DATABASE_URL yo'q" }, async t => 
   await query(`DROP SCHEMA IF EXISTS ${config.dbSchema} CASCADE`);
   await migrate();
   const server = createApp().listen(0);
-  t.after(async () => { server.close(); await pool.end(); });
+  t.after(() => { server.close(); });
   const base = `http://localhost:${server.address().port}/api`;
   const call = (method, path, who, body) => fetch(base + path, {
     method, headers: { 'Content-Type': 'application/json', ...(who ? { 'X-Dev-User': String(who) } : {}) },
@@ -70,3 +70,31 @@ test('Guruh boshqaruvi', { skip: !URL && "TEST_DATABASE_URL yo'q" }, async t => 
   assert.equal((await call('GET', `/groups/${g.id}`)).status, 404);
   assert.equal((await query(`SELECT count(*)::int n FROM lessons WHERE group_id=$1`, [g.id])).rows[0].n, 0);
 });
+
+test('Guruhni ko\'chirish va ro\'yxatga olish', { skip: !URL && "TEST_DATABASE_URL yo'q" }, async t => {
+  const config = require('../src/config');
+  const { migrate } = require('../src/db/migrate');
+  const { pool, query } = require('../src/db/pool');
+  const groups = require('../src/services/groups');
+  const users = require('../src/services/users');
+  await migrate();
+  // eski chat ma'lumotli faol guruh, yangi chat esa bot tomonidan «kutilmoqda» qilib yozilgan
+  const old = (await groups.registerChat(-555, 'Eski')).id;
+  await query(`UPDATE groups SET status='active' WHERE id=$1`, [old]);
+  await groups.registerChat(-1000555, 'Yangi (dublikat)');
+  assert.equal(await groups.migrateChat(-555, -1000555), true);
+  const g = await groups.findByChat(-1000555);
+  assert.equal(g.id, old); assert.equal(g.status, 'active');
+  assert.equal(await groups.findByChat(-555), null);
+  // «men shu guruhdaman» tugmasi
+  const u = await users.upsertFromTelegram({ id: 4242, first_name: 'Dilnoza' });
+  assert.ok(await groups.enrollFromChat(-1000555, u.id));
+  assert.equal(await groups.enrollFromChat(-999, u.id), null);
+  const m = (await query(`SELECT role, status FROM group_members WHERE group_id=$1 AND user_id=$2`, [old, u.id])).rows[0];
+  assert.deepEqual(m, { role: 'student', status: 'active' });
+  // ommaviy qo'shish
+  const r = await groups.addMembersBulk(old, ['7001', '7002', '@yoq_user'], 'student');
+  assert.equal(r.added, 2); assert.equal(r.failed.length, 1);
+});
+
+require('node:test').after(async () => { if (URL) await require('../src/db/pool').pool.end(); });

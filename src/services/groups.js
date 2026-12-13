@@ -199,12 +199,46 @@ async function removeMember(groupId, userId) {
   });
 }
 
+// Oddiy guruh superguruhga aylanganda Telegram chat ID'ni o'zgartiradi: ma'lumotlarni yangi ID'ga ko'chiramiz
+async function migrateChat(oldId, newId) {
+  return withTransaction(async c => {
+    const old = (await c.query(`SELECT id FROM groups WHERE tg_chat_id=$1`, [oldId])).rows[0];
+    if (!old) return false;
+    // bot yangi chatni allaqachon alohida «kutilmoqda» guruh qilib yozib qo'ygan bo'lishi mumkin
+    await c.query(`DELETE FROM groups WHERE tg_chat_id=$1 AND status='pending' AND id<>$2`, [newId, old.id]);
+    await c.query(`UPDATE groups SET tg_chat_id=$2 WHERE id=$1`, [old.id, newId]);
+    return true;
+  });
+}
+
+// Guruhda «men shu guruhdaman» tugmasi orqali ro'yxatga olinish
+async function enrollFromChat(chatId, userId) {
+  const g = await findByChat(chatId);
+  if (!g || g.status === 'archived') return null;
+  await addMember(g.id, userId);
+  return g;
+}
+
+// Admin bir nechta a'zoni birdan qo'shadi (har qatorda Telegram ID yoki @username)
+async function addMembersBulk(groupId, items, role) {
+  const done = [], failed = [];
+  for (const raw of items) {
+    const v = String(raw).trim();
+    if (!v) continue;
+    try {
+      await addMemberManually(groupId, /^\d+$/.test(v) ? { tgId: v, role } : { username: v, role });
+      done.push(v);
+    } catch (e) { failed.push({ item: v, error: e.message }); }
+  }
+  return { added: done.length, failed };
+}
+
 async function tgChatId(groupId) {
   const r = await query(`SELECT tg_chat_id FROM groups WHERE id=$1`, [groupId]);
   return r.rows[0] ? r.rows[0].tg_chat_id : null;
 }
 
 module.exports = {
-  roleOf, requireRole, listForUser, getDetail, update, setMemberRole, create, remove, addMemberManually,
+  roleOf, requireRole, listForUser, getDetail, update, setMemberRole, create, remove, addMemberManually, addMembersBulk, migrateChat, enrollFromChat,
   registerChat, archiveChat, findByChat, addMember, touchMember, removeMember, tgChatId
 };

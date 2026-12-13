@@ -1,5 +1,5 @@
 const router = require('express').Router();
-const { asyncHandler, parseId, forbidden, notFound } = require('../lib/errors');
+const { asyncHandler, parseId, forbidden, notFound, badRequest } = require('../lib/errors');
 const { requireAdmin } = require('../middleware/auth');
 const groups = require('../services/groups');
 const users = require('../services/users');
@@ -32,7 +32,22 @@ router.delete('/admin/groups/:id', requireAdmin, asyncHandler(async (req, res) =
 }));
 
 router.post('/groups/:id/members', requireAdmin, asyncHandler(async (req, res) => {
-  res.status(201).json(await groups.addMemberManually(parseId(req.params.id), req.body));
+  const id = parseId(req.params.id);
+  if (Array.isArray(req.body.items)) return res.status(201).json(await groups.addMembersBulk(id, req.body.items.slice(0, 300), req.body.role || 'student'));
+  res.status(201).json(await groups.addMemberManually(id, req.body));
+}));
+
+// Guruh chatiga «men shu guruhdaman» tugmali xabar yuboradi: bosganlar a'zo bo'lib yoziladi
+router.post('/groups/:id/roll-call', asyncHandler(async (req, res) => {
+  const id = parseId(req.params.id);
+  await groups.requireRole(req.user, id, ['admin', 'teacher']);
+  const chat = await groups.tgChatId(id);
+  if (!chat) throw badRequest("Guruh Telegram chatiga ulanmagan");
+  const sent = await require('../lib/notify').send(chat,
+    "👋 <b>A'zolarni ro'yxatga olish</b>\nGuruh a'zolari, iltimos, quyidagi tugmani bosing, shunda Kurator Assistant sizni guruh ro'yxatiga yozadi.",
+    { reply_markup: { inline_keyboard: [[{ text: '✅ Men shu guruhdaman', callback_data: `join:${id}` }]] } });
+  if (!sent || sent.blocked) throw badRequest("Guruhga xabar yuborib bo'lmadi: bot guruhda ekanini tekshiring");
+  res.json({ ok: true });
 }));
 
 router.delete('/groups/:id/members/:userId', requireAdmin, asyncHandler(async (req, res) => {
