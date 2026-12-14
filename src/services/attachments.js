@@ -55,6 +55,18 @@ async function handleMessage(user, msg) {
   if (!item) return "Bu turdagi xabarni qabul qila olmayman. Rasm, video, fayl, audio yoki matn yuboring.";
   const a = await tasks.loadAssignment(st.ref_id);
 
+  // Fayl va javob matni yopiq kanalga ham saqlanadi (kim, qaysi guruh, qaysi vazifa)
+  if (item.type !== 'text' || st.kind === 'sub') {
+    const gTitle = (await query(`SELECT title FROM groups WHERE id=$1`, [a.group_id])).rows[0]?.title || '';
+    const who = [user.first_name, user.last_name].filter(Boolean).join(' ') || 'Foydalanuvchi';
+    const head = `${st.kind === 'task' ? '📎 Vazifa fayli' : '✍️ Talaba javobi'}\n` +
+      `<b>${esc(a.title)}</b> · ${esc(gTitle)}\n` +
+      (st.kind === 'sub' ? `👤 ${esc(who)}${user.username ? ' @' + esc(user.username) : ''}\n` : '') +
+      `#vazifa${a.id} #guruh${a.group_id}${st.kind === 'sub' ? ' #talaba' + user.id : ''}`;
+    const arch = await notify.archive(msg, [head, msg.caption ? esc(String(msg.caption).slice(0, 500)) : ''].filter(Boolean).join('\n\n'));
+    if (arch) item.archive = arch;
+  }
+
   if (st.kind === 'task') {
     await groups.requireRole(user, a.group_id, ['admin', 'teacher']);
     if (item.type === 'text') {
