@@ -140,7 +140,6 @@ export default function GroupScreen({ id, tab: initialTab }) {
               {teachers.length > 0 && <Section header="Ustozlar">{teachers.map(memberCell)}</Section>}
               {isAdmin && <Section>
                 <Cell title="Guruhni tahrirlash" subtitle="Nomi, Telegram chat, o'chirish" chevron onClick={() => nav.push('groupForm', { group, onSaved: load, onDeleted: () => { nav.pop(); nav.pop(); } })} />
-                <Cell title="A'zo qo'shish" chevron onClick={() => nav.push('memberForm', { groupId: id, onSaved: load })} />
               </Section>}
               {isAdmin && <Section><Cell title="To'lov narxi (butun guruhga)" subtitle={group.defaults?.amount ? `${money(group.defaults.amount)} so'm · har oy ${group.defaults.payDay}-kuni` : 'Belgilanmagan'} chevron onClick={() => nav.push('groupPricing', { groupId: id, defaults: group.defaults, onSaved: load })} /></Section>}
               <Section header="Talabalar" footer={isAdmin ? "Talabani bosib statistika va to'lovlarini ko'rasiz." : null}>
