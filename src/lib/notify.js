@@ -5,11 +5,27 @@ let bot = null;
 
 const setBot = b => { bot = b; };
 
-async function send(chatId, text, extra = {}) {
+// Guruh superguruhga aylangan bo'lsa Telegram yangi chat ID'ni xatoda qaytaradi: bazani yangilaymiz
+async function healMigration(chatId, e) {
+  const to = e && e.parameters && e.parameters.migrate_to_chat_id;
+  if (!to) return null;
+  try { await require('../services/groups').migrateChat(chatId, to); } catch (err) { console.warn('Chat ID ko\'chirilmadi:', err.message); return null; }
+  return to;
+}
+
+// Bazadagi har bir guruh chatini tekshiradi: superguruhga ko'chgan bo'lsa chat ID yangilanadi
+async function probeChat(chatId) {
+  if (!bot || chatId == null) return null;
+  try { await bot.api.getChat(chatId); return null; }
+  catch (e) { return healMigration(chatId, e); }
+}
+
+async function send(chatId, text, extra = {}, retried = false) {
   if (!bot || chatId == null) return false;
   try {
     return await bot.api.sendMessage(chatId, text, { parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...extra });
   } catch (e) {
+    if (!retried) { const to = await healMigration(chatId, e); if (to) return send(to, text, extra, true); }
     console.warn('Xabar yuborilmadi:', chatId, e.description || e.message);
     // 403: foydalanuvchi botni bloklagan yoki /start bosmagan
     return e.error_code === 403 ? { blocked: true } : null;
@@ -48,4 +64,4 @@ let botUsername = process.env.BOT_USERNAME || null;
 const setBotUsername = u => { if (u) botUsername = u; };
 const getBotUsername = () => botUsername;
 
-module.exports = { setBot, send, sendFile, sendDocument, setBotUsername, getBotUsername };
+module.exports = { setBot, probeChat, send, sendFile, sendDocument, setBotUsername, getBotUsername };

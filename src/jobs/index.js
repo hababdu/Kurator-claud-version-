@@ -190,9 +190,17 @@ async function tick() {
   running = false;
 }
 
+/* Superguruhga aylangan guruhlarning chat ID'sini yangilash */
+async function healChats() {
+  const gs = (await query(`SELECT tg_chat_id FROM groups WHERE tg_chat_id IS NOT NULL`)).rows;
+  for (const g of gs) await notify.probeChat(g.tg_chat_id).catch(() => {});
+}
+
 function start() {
+  setTimeout(() => healChats().catch(e => console.warn('Chat tekshiruvi xatosi:', e.message)), 20 * 1000);
+  setInterval(() => healChats().catch(() => {}), 6 * 3600 * 1000);
   setTimeout(tick, 10 * 1000);
   return setInterval(tick, TICK_MS);
 }
 
-module.exports = { start, tick, runBackup, runCheckins, runReminders, runDeadlineReminders, runDailyDigests, runWeeklyLeaderboard };
+module.exports = { start, tick, healChats, runBackup, runCheckins, runReminders, runDeadlineReminders, runDailyDigests, runWeeklyLeaderboard };

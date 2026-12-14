@@ -23,6 +23,15 @@ export default function GroupForm({ group, onSaved, onDeleted }) {
     } catch (e) { haptic.error(); alertMessage(e.message); setBusy(false); }
   }
 
+  async function toggleArchive() {
+    const archived = group.status === 'archived';
+    if (!(await confirmAction(archived ? 'Guruh qayta faollashtirilsinmi?' : "Guruh arxivga olinsinmi? A'zolarga ko'rinmaydi, ma'lumot saqlanadi."))) return;
+    try {
+      await api('PATCH', `/api/groups/${group.id}`, { status: archived ? 'active' : 'archived' });
+      haptic.ok(); onSaved && onSaved(); nav.pop();
+    } catch (e) { haptic.error(); alertMessage(e.message); }
+  }
+
   async function remove() {
     if (!(await confirmAction(`«${group.title}» guruhi butunlay o'chirilsinmi? Darslar, vazifalar, to'lovlar va ballar ham o'chadi. Buni qaytarib bo'lmaydi.`))) return;
     try {
@@ -40,6 +49,7 @@ export default function GroupForm({ group, onSaved, onDeleted }) {
         <Field label="Telegram chat ID (ixtiyoriy)" inputMode="numeric" placeholder="-1001234567890" value={chatId} onChange={e => setChatId(e.target.value)} />
       </Section>
       {edit && <Section footer="Arxiv: guruh a'zolarga ko'rinmaydi, lekin ma'lumotlari saqlanadi. O'chirish: hammasi yo'qoladi.">
+        {group.status !== 'pending' && <Cell title={group.status === 'archived' ? 'Qayta faollashtirish' : 'Arxivga olish'} onClick={toggleArchive} />}
         <Cell tone="danger" title="Guruhni o'chirish" onClick={remove} />
       </Section>}
       <MainAction text={edit ? 'Saqlash' : "Guruh qo'shish"} onClick={save} loading={busy} disabled={!title.trim()} />

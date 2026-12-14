@@ -9,10 +9,9 @@ import Payments from './admin/Payments.jsx';
 import AdminGroups from './admin/Groups.jsx';
 import Stats from './admin/Stats.jsx';
 import Settings from './admin/Settings.jsx';
-import ChallengeList from './admin/ChallengeList.jsx';
 import TeacherDashboard from './teacher/TeacherDashboard.jsx';
 
-const TABS = [['home', 'Asosiy'], ['groups', 'Guruhlar'], ['payments', "To'lovlar"], ['stats', 'Statistika'], ['challenges', 'Chellenj'], ['settings', 'Sozlamalar']];
+const TABS = [['home', 'Asosiy'], ['groups', 'Guruhlar'], ['payments', "To'lovlar"], ['stats', 'Statistika'], ['settings', 'Sozlamalar']];
 let lastTab = 'home'; // ekran almashganda tanlangan tab yo'qolmasin
 import { fullName, formatDateTime } from '../format.js';
 import { alertMessage, confirmAction, choose, haptic, inTelegram } from '../tg.js';
@@ -125,7 +124,6 @@ export default function Home() {
           {tab === 'groups' && <AdminGroups />}
           {tab === 'payments' && <Payments />}
           {tab === 'stats' && <Stats />}
-          {tab === 'challenges' && <ChallengeList isAdmin />}
           {tab === 'settings' && <Settings />}
         </>
         <TabBar tabs={TABS} tab={tab} onChange={setTab} />

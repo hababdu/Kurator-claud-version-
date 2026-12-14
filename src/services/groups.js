@@ -204,9 +204,18 @@ async function migrateChat(oldId, newId) {
   return withTransaction(async c => {
     const old = (await c.query(`SELECT id FROM groups WHERE tg_chat_id=$1`, [oldId])).rows[0];
     if (!old) return false;
-    // bot yangi chatni allaqachon alohida «kutilmoqda» guruh qilib yozib qo'ygan bo'lishi mumkin
-    await c.query(`DELETE FROM groups WHERE tg_chat_id=$1 AND status='pending' AND id<>$2`, [newId, old.id]);
-    await c.query(`UPDATE groups SET tg_chat_id=$2 WHERE id=$1`, [old.id, newId]);
+    // bot yangi chatni allaqachon alohida guruh qilib yozib qo'ygan bo'lishi mumkin: a'zolarini oldingisiga qo'shamiz
+    const dup = (await c.query(`SELECT id, status FROM groups WHERE tg_chat_id=$1 AND id<>$2`, [newId, old.id])).rows[0];
+    if (dup) {
+      await c.query(
+        `INSERT INTO group_members(group_id, user_id, role, status, joined_at)
+         SELECT $1, user_id, role, status, joined_at FROM group_members WHERE group_id=$2
+         ON CONFLICT (group_id, user_id) DO NOTHING`, [old.id, dup.id]);
+      if (dup.status === 'pending') await c.query(`DELETE FROM groups WHERE id=$1`, [dup.id]);
+      else await c.query(`UPDATE groups SET tg_chat_id=NULL WHERE id=$1`, [dup.id]); // ma'lumotli bo'lsa o'chirmaymiz, faqat ajratamiz
+    }
+    // eski chatdan chiqib ketish (bot «chiqarildi» hodisasi) guruhni arxivlab qo'ygan bo'lishi mumkin
+    await c.query(`UPDATE groups SET tg_chat_id=$2, status=CASE WHEN status='archived' THEN 'active' ELSE status END WHERE id=$1`, [old.id, newId]);
     return true;
   });
 }

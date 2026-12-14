@@ -98,3 +98,21 @@ test('Guruhni ko\'chirish va ro\'yxatga olish', { skip: !URL && "TEST_DATABASE_U
 });
 
 require('node:test').after(async () => { if (URL) await require('../src/db/pool').pool.end(); });
+
+test("Superguruhga ko'chganda a'zolar qo'shiladi, arxiv tiklanadi", { skip: !URL && "TEST_DATABASE_URL yo'q" }, async () => {
+  const { query } = require('../src/db/pool');
+  const groups = require('../src/services/groups');
+  const users = require('../src/services/users');
+  const old = (await groups.registerChat(-888, 'Eski')).id;
+  await query(`UPDATE groups SET status='archived' WHERE id=$1`, [old]); // bot eski chatdan «chiqdi»
+  const dup = (await groups.registerChat(-1000888, 'Yangi')).id;
+  const u1 = await users.upsertFromTelegram({ id: 5101, first_name: 'A' });
+  const u2 = await users.upsertFromTelegram({ id: 5102, first_name: 'B' });
+  await groups.addMember(dup, u1.id); await groups.addMember(dup, u2.id);
+  assert.equal(await groups.migrateChat(-888, -1000888), true);
+  const g = await groups.findByChat(-1000888);
+  assert.equal(g.id, old); assert.equal(g.status, 'active');
+  const n = (await query(`SELECT count(*)::int n FROM group_members WHERE group_id=$1`, [old])).rows[0].n;
+  assert.equal(n, 2);
+  assert.equal((await query(`SELECT count(*)::int n FROM groups WHERE id=$1`, [dup])).rows[0].n, 0);
+});
