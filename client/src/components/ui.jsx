@@ -178,9 +178,8 @@ export function TabBar({ tabs, tab, onChange }) {
   return (
     <nav className="tabbar">
       {tabs.map(([id, label]) => (
-        <button key={id} className={tab === id ? 'on' : ''} onClick={() => onChange(id)}>
+        <button key={id} className={tab === id ? 'on' : ''} onClick={() => onChange(id)} aria-label={label} aria-current={tab === id ? 'page' : undefined}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICONS[id]}</svg>
-          <span>{label}</span>
         </button>
       ))}
     </nav>

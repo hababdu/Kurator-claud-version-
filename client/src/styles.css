@@ -122,14 +122,17 @@ button.tile:not(:disabled):active { background: color-mix(in srgb, var(--text) 8
 .chip.on { background: var(--btn); color: var(--btn-text); }
 
 /* Pastki tablar (admin) */
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: flex; padding: 6px 4px calc(var(--bottom) + 6px);
-  background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  border-top: .5px solid var(--sep); }
-.tabbar button { flex: 1; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; color: var(--hint); font-size: 10.5px; }
-.tabbar svg { width: 25px; height: 25px; }
-.tabbar button.on { color: var(--btn); }
-.page.has-tabs { padding-bottom: calc(var(--bottom) + 90px); }
-.bar.lifted { bottom: calc(var(--bottom) + 58px); padding-bottom: 8px; }
+.tabbar { position: fixed; left: 50%; bottom: calc(var(--bottom) + 12px); transform: translateX(-50%); z-index: 8;
+  display: flex; justify-content: space-around; gap: 4px; width: min(calc(100% - 32px), 380px); padding: 6px; border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: .5px solid var(--sep); box-shadow: 0 6px 24px rgba(0, 0, 0, .22); }
+.tabbar button { flex: 0 0 46px; width: 46px; height: 46px; border: 0; border-radius: 999px; background: none; display: flex; align-items: center; justify-content: center;
+  color: var(--hint); transition: background .2s, color .2s, transform .15s; }
+.tabbar button:active { transform: scale(.92); }
+.tabbar svg { width: 24px; height: 24px; }
+.tabbar button.on { background: var(--btn); color: var(--btn-text); }
+.page.has-tabs { padding-bottom: calc(var(--bottom) + 96px); }
+.bar.lifted { bottom: calc(var(--bottom) + 76px); padding-bottom: 8px; }
 
 .row-between { display: flex; justify-content: space-between; align-items: center; }
 .pad { padding: 12px 16px; }
