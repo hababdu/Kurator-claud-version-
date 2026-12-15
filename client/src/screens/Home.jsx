@@ -119,19 +119,20 @@ export default function Home() {
 
   if (user.isAdmin && tab !== 'home') {
     return (
-      <div className="page has-tabs">
-        <>
+      <>
+        <div className="page has-tabs">
           {tab === 'groups' && <AdminGroups />}
           {tab === 'payments' && <Payments />}
           {tab === 'stats' && <Stats />}
           {tab === 'settings' && <Settings />}
-        </>
+        </div>
         <TabBar tabs={TABS} tab={tab} onChange={setTab} />
-      </div>
+      </>
     );
   }
 
   return (
+    <>
     <div className={'page' + (user.isAdmin ? ' has-tabs' : '')}>
       {/* Men kimman: ism, @username va rol */}
       <Section footer={user.isAdmin ? "Siz adminsiz: guruhlarni faollashtirasiz, ustoz tayinlaysiz va hammasini ko'rasiz." : null}>
@@ -170,11 +171,12 @@ export default function Home() {
       {!user.isAdmin && groups.length > 0 && (
         <Section><Cell title="Chellenjlar" chevron onClick={() => nav.push('challenges', { isAdmin: false })} /></Section>
       )}
-      {user.isAdmin && <TabBar tabs={TABS} tab={tab} onChange={setTab} />}
 
       {groups.length === 0 && (user.isAdmin
         ? <Empty title="Hali guruh yo'q">Botni Telegram guruhiga qo'shing va guruh adminiga aylantiring. Guruh shu yerda paydo bo'ladi.</Empty>
         : <Empty title="Siz hali guruhga qo'shilmagansiz">Guruhga kirganingizdan keyin u shu yerda ko'rinadi.</Empty>)}
     </div>
+    {user.isAdmin && <TabBar tabs={TABS} tab={tab} onChange={setTab} />}
+    </>
   );
 }

@@ -64,9 +64,11 @@ button.cell:active, .cell.tappable:active { background: color-mix(in srgb, var(-
 .badge.muted { background: color-mix(in srgb, var(--hint) 18%, transparent); color: var(--hint); }
 
 /* Segmentli boshqaruv */
-.seg { display: flex; padding: 2px; border-radius: 9px; background: color-mix(in srgb, var(--hint) 20%, transparent); margin: 16px 0 0; }
-.seg button { flex: 1; border: 0; background: none; padding: 6px 4px; border-radius: 7px; font-size: 14px; font-weight: 500; color: var(--text); }
-.seg button.on { background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); font-weight: 600; }
+.seg { position: relative; display: flex; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--hint) 20%, transparent); margin: 16px 0 0; }
+.seg button { position: relative; z-index: 1; flex: 1; border: 0; background: none; padding: 7px 4px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--text); transition: color .2s; }
+.seg button.on { font-weight: 600; }
+.liquid { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; border-radius: 999px; transform-origin: center; will-change: left, width, transform; }
+.seg .liquid { background: var(--surface); box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
 
 /* Maydonlar */
 .field { display: block; padding: 10px 16px; position: relative; }
@@ -126,11 +128,12 @@ button.tile:not(:disabled):active { background: color-mix(in srgb, var(--text) 8
   display: flex; justify-content: space-around; gap: 4px; width: min(calc(100% - 32px), 380px); padding: 6px; border-radius: 999px;
   background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
   border: .5px solid var(--sep); box-shadow: 0 6px 24px rgba(0, 0, 0, .22); }
-.tabbar button { flex: 0 0 46px; width: 46px; height: 46px; border: 0; border-radius: 999px; background: none; display: flex; align-items: center; justify-content: center;
-  color: var(--hint); transition: background .2s, color .2s, transform .15s; }
+.tabbar button { position: relative; z-index: 1; flex: 0 0 46px; width: 46px; height: 46px; border: 0; border-radius: 999px; background: none; display: flex; align-items: center; justify-content: center;
+  color: var(--hint); transition: color .2s, transform .15s; }
 .tabbar button:active { transform: scale(.92); }
 .tabbar svg { width: 24px; height: 24px; }
-.tabbar button.on { background: var(--btn); color: var(--btn-text); }
+.tabbar button.on { color: var(--btn-text); }
+.tabbar .liquid { background: var(--btn); box-shadow: 0 2px 10px color-mix(in srgb, var(--btn) 45%, transparent); }
 .page.has-tabs { padding-bottom: calc(var(--bottom) + 96px); }
 .bar.lifted { bottom: calc(var(--bottom) + 76px); padding-bottom: 8px; }
 

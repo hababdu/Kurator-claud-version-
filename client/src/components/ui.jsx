@@ -1,4 +1,4 @@
-import { Component, createRef, useEffect, useRef } from 'react';
+import { Component, createRef, useEffect, useLayoutEffect, useRef } from 'react';
 import { tg, inTelegram, haptic } from '../tg.js';
 import { ROLE_LABEL } from '../format.js';
 
@@ -118,9 +118,43 @@ export class SwipeTabs extends Component {
   }
 }
 
+// «Suyuq» ko'rsatkich: faol tugma ostidagi shakl keyingisiga cho'zilib, so'ng yig'ilib o'tadi
+function useLiquid(active) {
+  const root = useRef(null);
+  const last = useRef(null);
+  useLayoutEffect(() => {
+    const el = root.current;
+    const ind = el && el.querySelector(':scope > .liquid');
+    const btn = el && el.querySelector(':scope > button.on');
+    if (!ind || !btn) return undefined;
+    const place = animate => {
+      const r = el.getBoundingClientRect(), b = btn.getBoundingClientRect();
+      const to = { x: b.left - r.left, y: b.top - r.top, w: b.width, h: b.height };
+      Object.assign(ind.style, { left: to.x + 'px', top: to.y + 'px', width: to.w + 'px', height: to.h + 'px', opacity: 1 });
+      const from = last.current;
+      if (animate && from && from.x !== to.x && ind.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const left = Math.min(from.x, to.x), right = Math.max(from.x + from.w, to.x + to.w);
+        ind.animate([
+          { left: from.x + 'px', width: from.w + 'px', transform: 'scaleY(1)' },
+          { left: left + 'px', width: right - left + 'px', transform: 'scaleY(.86)', offset: 0.45 },
+          { left: to.x + 'px', width: to.w + 'px', transform: 'scaleY(1)' }
+        ], { duration: 460, easing: 'cubic-bezier(.3,.85,.3,1)' });
+      }
+      last.current = to;
+    };
+    place(true);
+    const onResize = () => place(false);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [active]);
+  return root;
+}
+
 export function Segmented({ options, value, onChange }) {
+  const root = useLiquid(value);
   return (
-    <div className="seg">
+    <div className="seg" ref={root}>
+      <i className="liquid" />
       {options.map(([id, label]) => (
         <button key={id} className={value === id ? 'on' : ''} onClick={() => onChange(id)}>{label}</button>
       ))}
@@ -175,8 +209,10 @@ const ICONS = {
 };
 
 export function TabBar({ tabs, tab, onChange }) {
+  const root = useLiquid(tab);
   return (
-    <nav className="tabbar">
+    <nav className="tabbar" ref={root}>
+      <i className="liquid" />
       {tabs.map(([id, label]) => (
         <button key={id} className={tab === id ? 'on' : ''} onClick={() => onChange(id)} aria-label={label} aria-current={tab === id ? 'page' : undefined}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICONS[id]}</svg>
